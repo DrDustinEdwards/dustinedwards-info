@@ -11,7 +11,7 @@ import sharp from "sharp";
 import { classify, excludedFromAssets, isRaster, roleOf } from "../app/lib/media/classify.mjs";
 import { IMAGE_QUALITY } from "@dustinedwards/site-runtime/image";
 import { ASSET_MANIFEST_PATH as ASSET_MANIFEST_REPO_PATH } from "../app/lib/media/manifest.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 
 // Anchored to the repo, not the working directory: a run from elsewhere walked nothing or the wrong tree.
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");

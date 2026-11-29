@@ -20,7 +20,7 @@ import { deleteFloor, requirePosts } from "./lib/delete-floor.mjs";
 import { listForPrune } from "./lib/r2.mjs";
 import { requireTarget } from "./lib/target-flag.mjs";
 import { bucketFor, databaseFor } from "./lib/wrangler-config.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 import { HEIGHT, WIDTH, card } from "./lib/og-card.mjs";
 
 /** DERIVED from the wrangler config: a stale name aims a DELETE at whatever answers to it. */

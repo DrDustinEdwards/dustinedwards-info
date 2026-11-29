@@ -26,7 +26,7 @@ import {
 import { ContentError, renderPost } from "./lib/content.mjs";
 import { buildCvFrom, CV_ARTIFACT_PATH } from "./lib/cv.mjs";
 import { buildDictionary, DICTIONARY_ARTIFACT_PATH } from "./lib/dictionary.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 import { buildPhages, PHAGES_ARTIFACT_PATH } from "./lib/phages.mjs";
 import { buildRegistry, REGISTRY_ARTIFACT_PATH } from "./lib/registry.mjs";
 import { registrySearchInputs } from "../app/kb/registry/search-inputs.mjs";

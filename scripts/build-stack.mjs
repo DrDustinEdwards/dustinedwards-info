@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { parseJsonc, surfaceOf, unhandledBindingKinds } from "./lib/wrangler-surface.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 

@@ -24,7 +24,7 @@ import {
   referencesIn,
   stripComments,
 } from "../app/lib/media/template-refs.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 
 const TEMPLATE_REFS_PATH = path.join("content", "generated", "template-refs.json");
 

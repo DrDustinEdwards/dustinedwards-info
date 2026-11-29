@@ -24,7 +24,7 @@ import {
   fontFaceRule,
   renderCvHtml,
 } from "../app/lib/cv/pdf-html.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 import { loadCv } from "./lib/cv.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");

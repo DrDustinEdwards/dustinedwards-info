@@ -6,7 +6,7 @@
  * and each consumer's dead_letter_queue, at the top level and in every env block.
  * Env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Argument: the config path (default wrangler.jsonc).
  */
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 import { parseJsonc } from "./lib/wrangler-surface.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";

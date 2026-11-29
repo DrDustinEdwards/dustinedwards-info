@@ -12,7 +12,7 @@ import { gateNames } from "./build-stack.mjs";
 import { root, runGate } from "./lib/gate-run.mjs";
 import { MAP, RELATED, gatesFor } from "./lib/changed-map.mjs";
 import { CI_EXCLUDED, TIERS } from "./lib/gate-tiers.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 
 /**
  * Every source file `entry` reaches through relative and `~/` imports, itself included. A specifier
