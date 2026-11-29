@@ -265,9 +265,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   const noindex = draftRobots(page.draft);
   // The protocols by name, so a page with no supplier or maker on record still says what it is for.
   const usedIn = (uses: Used) =>
-    uses.length > 0
-      ? `, used in ${listText(uses.map((u) => u.title))}`
-      : "";
+    uses.length > 0 ? `, used in ${listText(uses.map((u) => u.title))}` : "";
   if (page.kind === "reagent") {
     const { reagent } = page;
     const source = reagent.preparedInLab
