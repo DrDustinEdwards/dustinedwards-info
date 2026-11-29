@@ -12,7 +12,7 @@ import { ARTIFACT_PATH } from "./build-content.mjs";
 import { diagramsFrom } from "./lib/artifact-diagrams.mjs";
 import { deleteFloor } from "./lib/delete-floor.mjs";
 import { resolveTokens, THEME_SELECTORS, tokenBlock } from "./lib/tokens.mjs";
-import { isMain } from "./lib/is-main.mjs";
+import { isMain } from "@dustinedwards/devkit/node";
 import { buildAssetManifest } from "./build-assets.mjs";
 
 const DIAGRAM_DIR = path.join("public", DIAGRAM_ASSET_DIR);

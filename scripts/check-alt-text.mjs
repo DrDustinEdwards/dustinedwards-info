@@ -12,8 +12,7 @@
 import { fromHtml } from "hast-util-from-html";
 import { visit } from "unist-util-visit";
 
-import { assertFloor } from "@dustinedwards/devkit/node";
-import { isMain } from "./lib/is-main.mjs";
+import { assertFloor, isMain } from "@dustinedwards/devkit/node";
 
 /**
  * The src of every <img> in an HTML fragment whose alt is missing or blank.
