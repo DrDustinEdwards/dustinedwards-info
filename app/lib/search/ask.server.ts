@@ -227,7 +227,7 @@ export async function askIndexTick(env: Env): Promise<string> {
     const pending = row.replace("!", "");
     const info = await env.AI_SEARCH.jobs.get(pending).info();
     if (info.ended_at && (await takeSetting(env, JOB_KEY, row))) {
-      notes.push(`sync ${pending} ended (${info.end_reason ?? "no reason given"})`);
+      notes.push(`sync ${pending} ended (${info.end_reason})`);
       notes.push(`${await invalidateAnswerCache(env)} cached answer(s) dropped`);
       if (row !== pending) {
         const asked = await startAskSync(env, "again");
