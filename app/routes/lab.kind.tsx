@@ -66,6 +66,7 @@ import "capsomer/catalog.css";
 import "~/styles/prose.css";
 import "~/styles/library.css";
 import "~/styles/registry.css";
+import { listText } from "capsomer/behavior/hooks";
 
 /**
  * A kind's own page and one item of it, under /research/lab (docs/REGISTRY.md): /research/lab/primers is the kind's
@@ -264,9 +265,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   const noindex = draftRobots(page.draft);
   // The protocols by name, so a page with no supplier or maker on record still says what it is for.
   const usedIn = (uses: Used) =>
-    uses.length > 0
-      ? `, used in ${new Intl.ListFormat("en").format(uses.map((u) => u.title))}`
-      : "";
+    uses.length > 0 ? `, used in ${listText(uses.map((u) => u.title))}` : "";
   if (page.kind === "reagent") {
     const { reagent } = page;
     const source = reagent.preparedInLab
