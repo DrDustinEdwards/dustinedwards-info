@@ -1,5 +1,6 @@
 // With AI_SEARCH unbound no Ask affordance renders and /search is pure D1: that off switch is a requirement.
 
+import { getSetting, setSetting } from "~/db/settings";
 import { invalidateAnswerCache } from "./ask-guard.server";
 import { answerDelta, replayFrames, takeSseFrames } from "@dustinedwards/site-runtime/ai-ask";
 import { ASK_INDEX_QUERY, askIndexExpected } from "./search.server";
@@ -131,9 +132,9 @@ export function replayCachedAnswer(cached: { answer: string; chunks: unknown[] }
  */
 
 const QUERY_KEY = "ask:index:query";
-/** The sync whose end drops the cached answers, which were written against the index before it. */
+/** The sync whose end drops the cached answers, which were written against the index before it. A settings row: the tick ends it only if it still holds the sync it read. */
 const JOB_KEY = "ask:index:job";
-/** Set when a sync was asked for while an earlier one, which may have read D1 before the change, was running. */
+/** Set when a sync was asked for while an earlier one, which may have read D1 before the change, was running. A settings row. */
 const AGAIN_KEY = "ask:index:again";
 const MARK_KEY = "ask:index:mark";
 
@@ -148,6 +149,16 @@ async function ensureQuery(env: Env): Promise<void> {
   });
   await env.APP_KV.put(QUERY_KEY, ASK_INDEX_QUERY);
   logEvent("ASK_INDEX_QUERY_SET", { message: "ASK_INDEX_QUERY_SET dustinedwards-ask" });
+}
+
+/** Deletes the row only while it still holds `value` (any value when omitted); the value it held, or null. */
+async function takeSetting(env: Env, key: string, value?: string): Promise<string | null> {
+  const row = await env.DB.prepare(
+    "DELETE FROM settings WHERE key = ?1 AND (?2 IS NULL OR value = ?2) RETURNING value",
+  )
+    .bind(key, value ?? null)
+    .first<{ value: string }>();
+  return row?.value ?? null;
 }
 
 /** AI Search writes its times as "YYYY-MM-DD HH:MM:SS" in UTC. */
@@ -176,8 +187,8 @@ export async function startAskSync(
       `AI Search did not start a sync within ${ASK_SYNC_TIMEOUT_MS} ms`,
     );
     const joined = !(jobTime(job.started_at) >= asked);
-    await env.APP_KV.put(JOB_KEY, job.id);
-    if (joined) await env.APP_KV.put(AGAIN_KEY, why);
+    await setSetting(env, JOB_KEY, job.id);
+    if (joined) await setSetting(env, AGAIN_KEY, why);
     return { ok: true, job, joined };
   } catch (error) {
     console.error(JSON.stringify({ alert: "ask-sync-refused", why, detail: errorMessage(error) }));
@@ -216,16 +227,16 @@ async function visibleMark(env: Env): Promise<string> {
 export async function askIndexTick(env: Env): Promise<string> {
   if (!askAvailable(env)) return "AI_SEARCH is not bound";
   const notes: string[] = [];
-  const pending = await env.APP_KV.get(JOB_KEY);
+  const pending = await getSetting(env, JOB_KEY);
   if (pending) {
     const info = await env.AI_SEARCH.jobs.get(pending).info();
     if (info.ended_at) {
-      await env.APP_KV.delete(JOB_KEY);
+      const ours = await takeSetting(env, JOB_KEY, pending);
       notes.push(`sync ${pending} ended (${info.end_reason ?? "no reason given"})`);
       notes.push(`${await invalidateAnswerCache(env)} cached answer(s) dropped`);
-      const again = await env.APP_KV.get(AGAIN_KEY);
+      // A newer sync replaced the row meanwhile: its again-request is its own, left for its end.
+      const again = ours && (await takeSetting(env, AGAIN_KEY));
       if (again) {
-        await env.APP_KV.delete(AGAIN_KEY);
         const asked = await startAskSync(env, again);
         notes.push(asked.ok ? `sync ${asked.job.id} asked for again` : asked.error);
       }
@@ -289,12 +300,12 @@ export async function syncAskAndWait(
       job = await env.AI_SEARCH.jobs.get(job.id).info();
     }
     if (job.ended_at && asked.joined && Date.now() < deadline) {
-      await env.APP_KV.delete(AGAIN_KEY);
+      await takeSetting(env, AGAIN_KEY);
       continue;
     }
     if (job.ended_at) {
       // The tick would drop them within the minute; a deploy's first reader should not get one in between.
-      await env.APP_KV.delete(JOB_KEY);
+      await takeSetting(env, JOB_KEY, job.id);
       await invalidateAnswerCache(env);
     }
     return { job, ended: Boolean(job.ended_at), status: await askIndexStatus(env) };
