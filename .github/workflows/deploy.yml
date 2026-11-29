@@ -100,7 +100,7 @@ jobs:
       # takes all traffic; a refused one goes back to the version it shared traffic with. The AskBudget migration (v1) is
       # applied, and `exports` holds only worker entrypoints, so no Durable Object change needs a plain deploy; a deploy that
       # adds one sets gradual-percent to 0 for that deploy.
-      gradual-percent: 0
+      gradual-percent: 10
       health-url: https://dustinedwards.info/health
       keep-assets: build/client
       sha-var: DEPLOY_SHA
