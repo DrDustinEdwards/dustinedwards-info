@@ -1,4 +1,7 @@
-import { NO_STORE_CACHE_CONTROL, SITE_ORIGIN } from "./seo";
+import { markdownResponse as prelumMarkdownResponse } from "@drdustinedwards/site-helpers/llms";
+import { textResponse } from "@dustinedwards/site-runtime/http";
+
+import { NO_STORE_CACHE_CONTROL, SHARED_CACHE_CONTROL, SITE_ORIGIN } from "./seo";
 
 export function linkToMarkdown(slug: string) {
   return alternateMarkdownLink(`/writing/${slug}.md`);
@@ -25,13 +28,28 @@ export function canonicalLink(path: string) {
  * `private, no-store` downgrade. Do not "optimize" it to `SHARED_CACHE_CONTROL`.
  */
 export function markdownResponse(slug: string, body: string, cacheControl: string) {
-  return new Response(body, {
+  return prelumMarkdownResponse(body, {
+    // Only the never-stored response is the negotiated one, so only it varies on Accept.
+    vary: cacheControl === NO_STORE_CACHE_CONTROL,
+    canonical: `${SITE_ORIGIN}/writing/${slug}`,
+    headers: { "cache-control": cacheControl },
+  });
+}
+
+/**
+ * A page's twin at its own `.md` address: one form, so no `Vary`; shared-cached under the tag a save purges; never
+ * indexed, because the HTML page at `page` is the one to index.
+ */
+export function twinResponse(body: string, page: string, cacheTag: string) {
+  return prelumMarkdownResponse(body, {
+    vary: false,
+    canonical: `${SITE_ORIGIN}${page}`,
     headers: {
-      "content-type": "text/markdown; charset=utf-8",
-      "cache-control": cacheControl,
-      link: canonicalLink(`/writing/${slug}`),
-      // Only the never-stored response is the negotiated one, so only it varies on Accept.
-      ...(cacheControl === NO_STORE_CACHE_CONTROL ? { vary: "Accept" } : {}),
+      "cache-control": SHARED_CACHE_CONTROL,
+      "cache-tag": cacheTag,
+      "x-robots-tag": "noindex",
     },
   });
 }
+
+export const twinNotFound = () => textResponse("Not found\n", 404);

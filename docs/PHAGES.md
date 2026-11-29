@@ -9,7 +9,7 @@ phage is ONE record. `npm run sync:content` and the phage save write each file i
 Only a change to the components, the columns or this format goes through a build.
 
 There is ONE write path: Carrel saves a phage through site-api's adapter (`phage.<slug>` in the `/content` group,
-handler `app/lib/carrel/phage-handler.server.ts`). There is no admin editor and no operator save tool. The
+handler `app/lib/carrel/phage-handler.server.ts` on `file-kind-handler.server.ts`). There is no admin editor and no operator save tool. The
 table is read through Carrel too. `sync_phages` converges D1 to the files.
 
 ## The file

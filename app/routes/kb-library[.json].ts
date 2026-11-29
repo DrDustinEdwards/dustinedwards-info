@@ -15,7 +15,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     {
       headers: {
         "content-type": "application/json; charset=utf-8",
-        ...libraryTwinHeaders(base, true),
+        ...libraryTwinHeaders(base),
       },
     },
   );

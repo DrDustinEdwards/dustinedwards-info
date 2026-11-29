@@ -4,12 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { ProcedureView } from "~/components/procedure";
+import type { ProcedureRecord } from "~/kb/procedures/render.mjs";
 import Lab, { loader as labLoader } from "~/routes/lab";
 import LabKind, { loader as kindLoader } from "~/routes/lab.kind";
 import { loader as twinLoader } from "~/routes/lab[.md]";
 import { loader as sitemapLoader } from "~/routes/sitemap";
 
-import { renderRoute, routeContext } from "./route-helpers";
+import { renderRoute, routeContext, storedProcedure } from "./route-helpers";
 import { seedPages, seedPhages, seedProcedures, seedRegistry } from "./seed";
 
 /* The lab registry's pages (docs/REGISTRY.md), read from the rows build:content compiles: the master inventory with the
@@ -202,12 +203,9 @@ describe("one strain", () => {
   });
 
   it("is on the protocol that uses it, as a link from its Host strain fact", async () => {
-    const stored = await env.DB.prepare(
-      "SELECT record FROM procedures WHERE slug = 'phage-isolation'",
-    ).first<{ record: string }>();
     const html = renderToStaticMarkup(
       createElement(ProcedureView, {
-        record: JSON.parse(stored?.record ?? "{}"),
+        record: await storedProcedure<ProcedureRecord>("phage-isolation"),
         count: 1,
         factor: 1,
       }),
@@ -373,12 +371,9 @@ describe("the reagents table", () => {
   });
 
   it("is on the protocol that uses it, in its Reagents table, with where each comes from", async () => {
-    const stored = await env.DB.prepare(
-      "SELECT record FROM procedures WHERE slug = 'phage-dna-extraction'",
-    ).first<{ record: string }>();
     const html = renderToStaticMarkup(
       createElement(ProcedureView, {
-        record: JSON.parse(stored?.record ?? "{}"),
+        record: await storedProcedure<ProcedureRecord>("phage-dna-extraction"),
         count: 1,
         factor: 1,
       }),
@@ -431,12 +426,9 @@ describe("the equipment table", () => {
   });
 
   it("is on the protocol that uses it, in its Equipment table, beside the protocol's own words", async () => {
-    const stored = await env.DB.prepare(
-      "SELECT record FROM procedures WHERE slug = 'phage-dna-extraction'",
-    ).first<{ record: string }>();
     const html = renderToStaticMarkup(
       createElement(ProcedureView, {
-        record: JSON.parse(stored?.record ?? "{}"),
+        record: await storedProcedure<ProcedureRecord>("phage-dna-extraction"),
         count: 1,
         factor: 1,
       }),

@@ -10,7 +10,14 @@ import foxhound from "../../content/pages/software-foxhound.md?raw";
 
 import { versionCases } from "./carrel-version-cases";
 import { source, stubSources, versionOf, type SourceStub, commits } from "./source-stub";
-import { routeContext, carrelSend, carrelGet, sitemapPaths } from "./route-helpers";
+import {
+  routeContext,
+  carrelSend,
+  carrelGet,
+  carrelRepublish,
+  carrelUnpublish,
+  sitemapPaths,
+} from "./route-helpers";
 import { seedPages } from "./seed";
 import { testEnv } from "./test-env";
 
@@ -175,14 +182,7 @@ describe("a draft is not public", () => {
     async () => {
       expect(await sitemapPaths()).toContain(PATH);
 
-      const down = await carrelSend("POST", `${PREFIX}/content/${ID}/unpublish`, {
-        expectedVersion: await versionOf(FILE),
-        changeId: "chg-down",
-      });
-      expect(down.status, await down.clone().text()).toBe(200);
-      const downBody = (await down.json()) as { status: string; version: string };
-      expect(downBody.status).toBe("draft");
-      expect(await source(FILE)).toMatch(/^draft: true$/m);
+      const draft = await carrelUnpublish(`${PREFIX}/content/${ID}`, FILE);
 
       await expect(pageData()).rejects.toHaveProperty("status", 404);
       expect((await twin()).status).toBe(404);
@@ -194,12 +194,7 @@ describe("a draft is not public", () => {
         .first<{ n: number }>();
       expect(hits?.n).toBe(0);
 
-      const up = await carrelSend("POST", `${PREFIX}/content/${ID}/publish`, {
-        expectedVersion: downBody.version,
-        changeId: "chg-up",
-      });
-      expect(up.status, await up.clone().text()).toBe(200);
-      expect(await up.json()).toMatchObject({ status: "published" });
+      await carrelRepublish(`${PREFIX}/content/${ID}`, draft);
       expect((await pageData()).page.path).toBe(PATH);
       expect((await twin()).status).toBe(200);
       expect(await sitemapPaths()).toContain(PATH);

@@ -1,8 +1,7 @@
 import { getPublishedPublicationMarkdown } from "~/db/publications";
 import { getEnv } from "~/lib/context";
-import { canonicalLink } from "~/lib/markdown-twin";
+import { twinNotFound, twinResponse } from "~/lib/markdown-twin";
 import { PUBLICATIONS_CACHE_TAG, paperPath } from "~/lib/publications/paths.mjs";
-import { SHARED_CACHE_CONTROL } from "~/lib/seo";
 import type { Route } from "./+types/publications.$slug[.md]";
 
 /**
@@ -18,18 +17,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const slug = params.slug;
   const markdown = slug ? await getPublishedPublicationMarkdown(getEnv(context), slug) : null;
   if (markdown === null) {
-    return new Response("Not found\n", {
-      status: 404,
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    });
+    return twinNotFound();
   }
-  return new Response(markdown, {
-    headers: {
-      "content-type": "text/markdown; charset=utf-8",
-      "cache-control": SHARED_CACHE_CONTROL,
-      "cache-tag": PUBLICATIONS_CACHE_TAG,
-      "x-robots-tag": "noindex",
-      link: canonicalLink(paperPath(slug as string)),
-    },
-  });
+  return twinResponse(markdown, paperPath(slug as string), PUBLICATIONS_CACHE_TAG);
 }

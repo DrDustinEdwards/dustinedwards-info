@@ -5,8 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { frontmatterSchema, isAllowedUrl, renderBody } from "../app/lib/content/pipeline.mjs";
 import { parseSource, ts } from "@dustinedwards/devkit/node/syntax";
-import { createTally } from "@dustinedwards/devkit/node";
-import { parseJsonc } from "./lib/wrangler-surface.mjs";
+import { createTally, parseJsonc } from "@dustinedwards/devkit/node";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FIXTURE = join(root, "scripts", "fixtures", "url-protocol-cases.json");
@@ -210,7 +209,9 @@ for (const [label, property] of SCHEMA_FIELDS) {
 // Which entrypoint the platform may cache, read off wrangler.jsonc.example: gateway cache on would serve these redirects
 // from a store and hide readership, Renderer cache off renders every request, cross_version on serves stale.
 {
-  const example = parseJsonc(join(root, "wrangler.jsonc.example"));
+  const example = /** @type {any} */ (
+    parseJsonc(readFileSync(join(root, "wrangler.jsonc.example"), "utf8"))
+  );
   assert("cache: Workers Cache is enabled at the top level", example.cache?.enabled === true);
   assert(
     "cache: the GATEWAY entrypoint has cache DISABLED",

@@ -3,8 +3,7 @@ import { getEnv } from "~/lib/context";
 import { CV_PAGE } from "~/lib/cv/entries.mjs";
 import { cvTwin } from "~/lib/cv/markdown.mjs";
 import { CV_CACHE_TAG } from "~/lib/cv/route";
-import { canonicalLink } from "~/lib/markdown-twin";
-import { SHARED_CACHE_CONTROL } from "~/lib/seo";
+import { twinResponse } from "~/lib/markdown-twin";
 
 import type { Route } from "./+types/cv[.md]";
 
@@ -14,14 +13,5 @@ import type { Route } from "./+types/cv[.md]";
  * win over this route, so build:content deletes any left from an earlier build.
  */
 export async function loader({ context }: Route.LoaderArgs) {
-  return new Response(cvTwin(await readCv(getEnv(context))), {
-    headers: {
-      "content-type": "text/markdown; charset=utf-8",
-      "cache-control": SHARED_CACHE_CONTROL,
-      "cache-tag": CV_CACHE_TAG,
-      // As every other page twin: the HTML page is the one to index.
-      "x-robots-tag": "noindex",
-      link: canonicalLink(CV_PAGE.path),
-    },
-  });
+  return twinResponse(cvTwin(await readCv(getEnv(context))), CV_PAGE.path, CV_CACHE_TAG);
 }

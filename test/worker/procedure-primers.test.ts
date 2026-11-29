@@ -18,6 +18,7 @@ import {
   operatorEnv,
   operator,
   procedureRecord,
+  storedProcedure,
 } from "./route-helpers";
 import { putSource, removeSource, stubSources, type SourceStub } from "./source-stub";
 import { equipmentRepoFiles, reagentRepoFiles } from "./seed";
@@ -71,16 +72,10 @@ const save = async () => {
   expect(saved.ok, JSON.stringify(saved)).toBe(true);
 };
 const record = () => procedureRecord(SLUG);
-const stored = async () =>
-  JSON.parse(
-    (
-      await env.DB.prepare("SELECT record FROM procedures WHERE slug = ?1")
-        .bind(SLUG)
-        .first<{ record: string }>()
-    )?.record ?? "{}",
-  ) as {
+const stored = () =>
+  storedProcedure<{
     primers: Array<{ id: string; sequence: string | null }>;
-  };
+  }>(SLUG);
 
 describe("a protocol that names its primers by id", () => {
   it(
