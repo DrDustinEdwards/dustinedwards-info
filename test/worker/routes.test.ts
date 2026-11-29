@@ -52,7 +52,7 @@ describe("/theme", () => {
     expect(response.status).toBe(403);
     expect(await response.text()).toBe(ORIGIN_REFUSAL);
     expect(response.headers.get("set-cookie")).toBeNull();
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("ALLOWS AN ABSENT ORIGIN, because that is the no-script form post", async () => {

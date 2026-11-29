@@ -120,7 +120,6 @@ const site = defineSite<Env>({
     const copies = markdownCopies(handler, {
       origin: SITE_ORIGIN,
       llmsFull: false,
-      siteMarkdown: false,
       skip: isPrivateSitePath,
     });
     return async (request, env, ctx) => {
