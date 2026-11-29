@@ -6,40 +6,15 @@ import {
   siteApiStep,
   standardSiteApi,
   type PublishHook,
-  type RateLimiter,
   type ScheduleRun,
 } from "@dustinedwards/site-api";
 import type { GatewayStep } from "@dustinedwards/site-runtime/worker";
 
 import { carrelSiteAdapter } from "~/lib/carrel/site-adapter.server";
 import { INDEXNOW_KEY } from "~/lib/indexnow.mjs";
-import { limitHit } from "~/lib/rate-limit.mjs";
 import { SITE_ORIGIN } from "~/lib/seo";
 
 type RenderDocument = Parameters<typeof carrelSiteAdapter>[0]["renderDocument"];
-
-const CARREL_RATE_LIMIT = 120;
-const CARREL_RATE_PERIOD_SECONDS = 60;
-
-/**
- * The site's own limiter, the ASK_BUDGET Durable Object, under a `carrel:` prefix. Not a `ratelimit`
- * binding: it refused 1, 2, 9 and 0 of twelve concurrent requests against a limit of five when measured
- * (wrangler.jsonc.example). A missing limiter throws, which the package fails closed on.
- */
-function carrelLimiter(env: Env): RateLimiter {
-  return {
-    async limit({ key }) {
-      const verdict = await limitHit(
-        env,
-        `carrel:${key}`,
-        CARREL_RATE_LIMIT,
-        CARREL_RATE_PERIOD_SECONDS,
-      );
-      if (verdict.status === "unavailable") throw new Error("the rate limiter is unavailable");
-      return { success: verdict.status === "ok" };
-    },
-  };
-}
 
 /**
  * A request from another origin (a preview, localhost, a test) sends nothing, as indexNowHook already does: the hook
@@ -67,7 +42,7 @@ function carrelApi(
   return standardSiteApi({
     adapter: carrelSiteAdapter({ env, ctx, origin, renderDocument }),
     key: env.CARREL_SITE_KEY,
-    limiter: carrelLimiter(env),
+    limiter: env.ASK_BUDGET, // the whole site's exact limiter (wrangler.jsonc.example)
     db: env.DB,
     indexNow: { origin: SITE_ORIGIN, key: INDEXNOW_KEY },
     hooks: (standard) => [standard.indexNow, standard.purge, fromThisSite(standard.webmention)],

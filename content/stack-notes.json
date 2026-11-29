@@ -33,6 +33,14 @@
       "what": "The per-IP burst limit and the site-wide daily ceiling for Ask, on the synchronous SQLite storage API.",
       "whyLoadBearing": "Both cheaper mechanisms were built first and both leaked. The GA ratelimit binding, configured at 5 per 60 seconds and attacked with 12 concurrent requests, refused 1, then 2, then 9, then 0 across four runs. A Durable Object using async storage.get then storage.put allowed 8 through a ceiling of 3, because a read and a write spanning an await is not atomic. The synchronous API allowed exactly 3, which is why the class is registered as new_sqlite_classes."
     },
+    "durable_object:CRON_LOCK": {
+      "what": "One lease per cron job, on site-runtime's CronLock. The every-minute trigger and the operator run_job tool take the same lease before a job runs.",
+      "whyLoadBearing": "A job started by hand while its trigger was already running it ran twice at once, and a backup or a publication mailing run twice is not harmless. A held lease is a skip, and the lease is fenced, so an overrunning run's late release cannot free the next run's lease."
+    },
+    "durable_object:CRON_TICKER": {
+      "what": "The fallback alarm. Every five minutes it reruns a job of the every-minute list whose trigger missed a run, under the same lease.",
+      "whyLoadBearing": "Cloudflare stopped firing Foxhound's */5 trigger on 2026-10-23 while still listing it, so nothing noticed until a job was long overdue. While the trigger fires, the ticker runs nothing."
+    },
     "images:IMAGES": {
       "what": "Thumbnail and content-width transforms, computed on request from the original. Written back only when an editor turns or mirrors a picture, or uploads one larger than the library keeps, and then the earlier bytes are kept.",
       "whyLoadBearing": "The BINDING and not the /cdn-cgi/image/ URL syntax, and that is forced rather than preferred: the URL interface answers 404 on both of this site's addresses, with Cloudflare error 1042 on the workers.dev address (which has no zone) and a plain 404 on dustinedwards.info, so the binding is the only route to resizing."
