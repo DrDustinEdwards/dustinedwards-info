@@ -39,9 +39,8 @@ preview uses `--strictPort` and will not move.
 
 ## 2. Drive the changed flow
 
-Write a short script in the session's scratchpad, never in the repo. Use the repo's
-puppeteer (the driver `check:browser` uses). Name each step as a visitor would say
-it, assert what they should see, and keep the end-state screenshot.
+Write the driver as devkit docs/verify.md says. Use the repo's
+puppeteer (the driver `check:browser` uses).
 
 ```js
 // <scratchpad>/drive.mjs: REPO=<repo> node drive.mjs http://localhost:4173

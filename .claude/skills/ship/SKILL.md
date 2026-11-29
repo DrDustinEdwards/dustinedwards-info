@@ -20,7 +20,7 @@ to deploy. Every change lands by pull request; nothing is pushed to main.
    color, a menu), label it `visual` (`gh pr edit <n> --add-label visual`) and put after
    screenshots in the PR. It does not wait for Dustin's yes (Dustin, 2026-11-21: every
    repo merges on green).
-4. Merge it once CI is green on its exact head. Capsid's signed auto-merge or the seat may merge it first.
+4. Merge it once CI is green on its exact head.
 5. The merge deploys itself: after CI passes on main, `.github/workflows/deploy.yml`
    deploys that exact sha (jobs `site / deploy`, `site / live gate`, `Converge`, then
    the admin MCP's `mcp / deploy` and `mcp / live gate`). Watch that run (`gh run list
