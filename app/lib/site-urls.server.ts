@@ -10,7 +10,7 @@ import { errorMessage } from "@dustinedwards/site-runtime/log";
 import { listPublishedPublicationSources, listPublishedPublications } from "~/db/publications";
 import { BASES } from "~/kb/bases.mjs";
 import { LIBRARY_BASES } from "~/kb/libraries.mjs";
-import { KINDS } from "~/kb/registry/kinds.mjs";
+import { kindTitle } from "~/kb/registry/kinds.mjs";
 import { LAB_PATH, hasItemPage, itemPath, kindPath } from "~/kb/registry/address.mjs";
 import { REGISTRY_CACHE_TAG } from "~/kb/registry/route";
 import {
@@ -135,11 +135,6 @@ function imagesIn(html: string | null): string[] {
 
 /** Files crawlers should find that are not pages, so the sitemap lists them and the site map page does not. */
 export type SiteFile = { path: string; lastmod: Date | null };
-
-const kindTitle = (kind: string) => {
-  const plural = KINDS[kind as keyof typeof KINDS]?.plural ?? kind;
-  return plural.charAt(0).toUpperCase() + plural.slice(1);
-};
 
 /**
  * Every public URL, the one list sitemap.xml and the site map page are both drawn from; drafts, unpublished rows

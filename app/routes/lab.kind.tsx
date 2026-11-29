@@ -45,7 +45,7 @@ import {
   strainRow,
   strainRows,
 } from "~/kb/registry/catalog-strains.mjs";
-import { KINDS } from "~/kb/registry/kinds.mjs";
+import { kindTitle } from "~/kb/registry/kinds.mjs";
 import type { EquipmentRow, ReagentRow } from "~/kb/registry/catalog-reagents.mjs";
 import type { PrimerRow } from "~/kb/registry/catalog-primers.mjs";
 import type { StrainRow } from "~/kb/registry/catalog-strains.mjs";
@@ -75,11 +75,6 @@ import "~/styles/registry.css";
 export function headers() {
   return new Headers(publicHtmlHeaders(LAB_CACHE_TAGS));
 }
-
-const kindTitle = (kind: string) => {
-  const plural = KINDS[kind]?.plural ?? kind;
-  return plural.charAt(0).toUpperCase() + plural.slice(1);
-};
 
 type Used = Array<{ path: string; title: string }>;
 /* Declared, not inferred: the router merges the shapes of a loader's separate returns, which would make every field optional. */

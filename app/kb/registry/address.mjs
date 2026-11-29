@@ -1,7 +1,7 @@
 // Where the registry's pages sit and how an item's markdown twin reads (docs/REGISTRY.md): the lab root, a kind's page and an
 // item's page, the library tabs, and the twin shape every kind shares.
 
-import { KINDS } from "./kinds.mjs";
+import { KINDS, kindTitle } from "./kinds.mjs";
 
 /** The master inventory, and the root every kind's page sits under. */
 export const LAB_PATH = "/research/lab";
@@ -37,7 +37,7 @@ export function registryTabs(items, kinds = KINDS) {
       : [
           {
             id: plural,
-            label: plural.charAt(0).toUpperCase() + plural.slice(1),
+            label: kindTitle(kind, kinds),
             count,
             href: kindPath(kind, kinds),
           },

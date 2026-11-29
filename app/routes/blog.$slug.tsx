@@ -28,7 +28,8 @@ import { getEnv, postPreviewContext } from "~/lib/context";
 import { formatDate } from "capsomer/behavior/time";
 import { Picture } from "capsomer/react/picture";
 import { articleCrops, contentPicture } from "~/lib/media/images.mjs";
-import { linkToMarkdown, markdownResponse, prefersMarkdown } from "~/lib/markdown-twin";
+import { prefersMarkdown } from "@drdustinedwards/site-helpers/llms";
+import { linkToMarkdown, markdownResponse } from "~/lib/markdown-twin";
 import {
   HTML_VARY_ACCEPT,
   NO_STORE_CACHE_CONTROL,
