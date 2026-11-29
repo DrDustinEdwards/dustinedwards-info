@@ -2,6 +2,8 @@
 // counts, the search over a base's entries, and the Needs info list, every recorded gap of every entry and registry item
 // on one screen. Pure, so node:test holds it; the route passes in the rows it read from D1. Read-only: nothing here writes.
 
+import { capitalize } from "@drdustinedwards/site-helpers/text";
+
 import { foldText } from "../lib/cv/view.mjs";
 import { BASES } from "./bases.mjs";
 import { labelGaps } from "./gap-labels.mjs";
@@ -128,9 +130,4 @@ export function needsInfo(entries, items) {
     })),
   );
   return [...fromEntries, ...fromItems];
-}
-
-/** @param {string} word */
-function capitalize(word) {
-  return word.charAt(0).toUpperCase() + word.slice(1);
 }

@@ -1,4 +1,3 @@
-import { prefersType } from "./negotiate.mjs";
 import { NO_STORE_CACHE_CONTROL, SITE_ORIGIN } from "./seo";
 
 export function linkToMarkdown(slug: string) {
@@ -18,10 +17,6 @@ function alternateMarkdownLink(path: string) {
  */
 export function canonicalLink(path: string) {
   return `<${SITE_ORIGIN}${path}>; rel="canonical"`;
-}
-
-export function prefersMarkdown(request: Request) {
-  return prefersType(request, "text/markdown");
 }
 
 /**

@@ -3,6 +3,8 @@
 // (compile.mjs), the save, the sync, the drift check and Carrel's handlers all read this one object, so a kind
 // added here is a kind every one of them serves.
 
+import { capitalize } from "@drdustinedwards/site-helpers/text";
+
 import { EQUIPMENT } from "./equipment.mjs";
 import { PRIMER } from "./primer.mjs";
 import { REAGENT } from "./reagent.mjs";
@@ -46,6 +48,9 @@ export const KINDS = Object.freeze({
   reagent: REAGENT,
   equipment: EQUIPMENT,
 });
+
+/** A kind's plural as a title, "Primers"; an unknown kind is its own name. @param {string} kind @param {Readonly<Record<string, KindSpec>>} [kinds] */
+export const kindTitle = (kind, kinds = KINDS) => capitalize(kinds[kind]?.plural ?? kind);
 
 /** The kinds in the order the site lists them, which is the order they are defined in. @param {Record<string, KindSpec>} [kinds] */
 export function kindKeys(kinds = KINDS) {

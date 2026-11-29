@@ -1,3 +1,4 @@
+import { capitalize } from "@drdustinedwards/site-helpers/text";
 import { countsByYearHtml, sparkHtml } from "capsomer/behavior/chart-presets";
 import { describeSeries } from "capsomer/behavior/chart-frame";
 import { listText } from "capsomer/behavior/hooks";
@@ -6,8 +7,6 @@ import { sparkData, timelineData, timelineEmptyText } from "./chart-data.mjs";
 import { TIMELINE_ID, yearHref, type CvState, type Facts } from "./view.mjs";
 
 export type CvCharts = { timeline: string; papers: string; grants: string; students: string };
-
-const capitalize = (text: string) => `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
 
 /**
  * Every chart on the CV for one filter state, as markup. The route and app/enhance/cv.ts both call
