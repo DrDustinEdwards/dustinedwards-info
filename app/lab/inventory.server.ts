@@ -6,6 +6,7 @@
  * or empty, `edit_inventory` to add and change lots and locations.
  */
 
+import { dayKey } from "@dustinedwards/site-runtime/time";
 import { errorMessage } from "@dustinedwards/site-runtime/log";
 import { can, type Actor } from "@dustinedwards/site-runtime/members";
 
@@ -22,7 +23,7 @@ import {
 import { listRegistry } from "~/db/registry";
 import { listRunnableProcedures, runsUsingLot } from "~/db/runs";
 
-import { amountOf, field, idOf, isDate, today } from "./forms.mjs";
+import { amountOf, field, idOf, isDate } from "./forms.mjs";
 import { PERMISSION } from "./titles.mjs";
 
 export type InventoryResult = { ok: boolean; text: string };
@@ -167,7 +168,7 @@ export async function inventoryAction(
       intent === "mark_opened"
         ? env.DB.prepare(
             "UPDATE kb_lots SET opened = coalesce(opened, ?), updated_at = unixepoch() WHERE id = ? AND status = 'in_stock'",
-          ).bind(today(nowMs), lot.id)
+          ).bind(dayKey(nowMs, "UTC"), lot.id)
         : env.DB.prepare(
             "UPDATE kb_lots SET status = 'empty', updated_at = unixepoch() WHERE id = ? AND status = 'in_stock'",
           ).bind(lot.id);

@@ -1,3 +1,4 @@
+import { dayKey } from "@dustinedwards/site-runtime/time";
 import { matter, stringifyMatter } from "@drdustinedwards/site-helpers/matter";
 
 /**
@@ -39,11 +40,6 @@ export class PolicyError extends Error {
     /** @type {string} */
     this.policy = policy;
   }
-}
-
-/** @returns {string} */
-function today() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 /**
@@ -204,7 +200,7 @@ export function decide(options) {
     );
   }
 
-  const firstPublished = priorFirstPublished ?? (wantsPublished ? today() : null);
+  const firstPublished = priorFirstPublished ?? (wantsPublished ? dayKey(Date.now(), "UTC") : null);
 
   return {
     raw: forceFirstPublished(options.incomingRaw, firstPublished),

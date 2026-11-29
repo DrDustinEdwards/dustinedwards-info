@@ -1,5 +1,6 @@
 // The members page's data: the people list, their rows, the history and the titles the viewer may grant.
 
+import { dayKey } from "@dustinedwards/site-runtime/time";
 import {
   MANAGE_MEMBERS,
   can,
@@ -20,7 +21,7 @@ import {
   type SyncState,
 } from "~/db/members";
 import { SYNC_NOT_SET_UP } from "./access-sync.server";
-import { today } from "./forms.mjs";
+
 import { LAB_CATALOG, canEditTerms, titleLabel } from "./titles.mjs";
 
 export type MembersPageData = {
@@ -178,7 +179,7 @@ export async function membersPage(
 
   const lead = manageLead(
     [...titles].reverse().map((t) => t.label),
-    terms.some((d) => d >= today(nowMs)) ? undefined : NO_TERMS,
+    terms.some((d) => d >= dayKey(nowMs, "UTC")) ? undefined : NO_TERMS,
   );
 
   return {
