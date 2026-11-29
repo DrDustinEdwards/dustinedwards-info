@@ -370,6 +370,16 @@
 			{
 				"name": "ASK_BUDGET",
 				"class_name": "AskBudget"
+			},
+			// One lease per cron job (site-runtime's CronLock): a trigger and run_job never run a job at once.
+			{
+				"name": "CRON_LOCK",
+				"class_name": "CronLock"
+			},
+			// The fallback alarm that reruns a sub-hourly job whose trigger missed (site-runtime's tickerFor).
+			{
+				"name": "CRON_TICKER",
+				"class_name": "CronTicker"
 			}
 		]
 	},
@@ -377,6 +387,10 @@
 		{
 			"tag": "v1",
 			"new_sqlite_classes": ["AskBudget"]
+		},
+		{
+			"tag": "v2-cron-lock",
+			"new_sqlite_classes": ["CronLock", "CronTicker"]
 		}
 	],
 	// WORKER PREVIEWS (job_c5a6f3e8ce6d). Cloudflare's Git integration builds each
