@@ -10,6 +10,7 @@ import { isApexHost, wordpressDisposition, wwwRedirectTarget } from "~/lib/wordp
 import { PUBLICATIONS_PREFIX, paperSlashTarget } from "~/lib/publications/pdf-redirect.mjs";
 import { isMediaPath, isPrivateSitePath } from "./csp.mjs";
 import { UPLOAD_HEADERS } from "@dustinedwards/site-runtime/headers";
+import { tickerFor } from "@dustinedwards/site-runtime/cron-lock/durable-object";
 import { privateRender } from "@dustinedwards/site-runtime/edge-cache";
 import { isWorkerPreview, redirectResponse } from "@dustinedwards/site-runtime/http";
 import { redirectStatus } from "@dustinedwards/site-runtime/url";
@@ -25,6 +26,13 @@ import { WEBMENTION_VERIFY_QUEUE } from "~/lib/webmention/queue";
 import { PAGE_PRELOADS } from "~/lib/preloads";
 
 export { AskBudget } from "./ask-budget";
+export { CronLock } from "@dustinedwards/site-runtime/cron-lock/durable-object";
+
+// The fallback alarm: every five minutes it reruns a sub-hourly job whose trigger missed (site-runtime's tickerFor).
+export class CronTicker extends tickerFor<Env>(async (env, ctx) => {
+  const { siteJobs } = await import("~/lib/cron-run.server");
+  return { "* * * * *": siteJobs(env, ctx as ExecutionContext, new Date()) };
+}) {}
 
 /**
  * The site on site-runtime's one Worker (./worker): the gateway, the Renderer the Workers cache stores pages from, the

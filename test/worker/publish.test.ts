@@ -15,7 +15,7 @@ import { PolicyError } from "~/lib/editor/publish-policy.mjs";
 import { SourceError } from "~/lib/source/store.server";
 import { DIVERGENCE_ERROR_NAME } from "~/lib/editor/converge.mjs";
 import { postPath } from "~/lib/content/pipeline.mjs";
-import { startAskSync } from "~/lib/search/ask.server";
+import { askIndexTick, startAskSync } from "~/lib/search/ask.server";
 import { gitBlobSha } from "~/lib/content/hashes.mjs";
 import { runHealthChecks } from "~/lib/health/checks.server";
 
@@ -580,6 +580,35 @@ describe("startAskSync", () => {
       ok: false,
       error: expect.stringContaining("did not start a sync"),
     });
+  });
+});
+
+describe("askIndexTick", () => {
+  it("leaves a newer sync's row when the sync it read has ended", async () => {
+    await env.DB.prepare("DELETE FROM settings WHERE key = 'ask:index:job'").run();
+    await env.DB.prepare(
+      "INSERT INTO settings (key, value) VALUES ('ask:index:job', 'old!')",
+    ).run();
+    const racing = {
+      ...env,
+      AI_SEARCH: {
+        jobs: {
+          get: () => ({
+            info: async () => {
+              await env.DB.prepare(
+                "UPDATE settings SET value = 'new' WHERE key = 'ask:index:job'",
+              ).run();
+              return { ended_at: "2026-11-29 00:00:00" };
+            },
+          }),
+        },
+      },
+    } as unknown as Parameters<typeof askIndexTick>[0];
+    await askIndexTick(racing);
+    const row = await env.DB.prepare(
+      "SELECT value FROM settings WHERE key = 'ask:index:job'",
+    ).first();
+    expect(row).toEqual({ value: "new" });
   });
 });
 
