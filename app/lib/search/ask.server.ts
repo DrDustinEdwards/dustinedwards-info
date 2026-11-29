@@ -1,6 +1,5 @@
 // With AI_SEARCH unbound no Ask affordance renders and /search is pure D1: that off switch is a requirement.
 
-import { getSetting, setSetting } from "~/db/settings";
 import { invalidateAnswerCache } from "./ask-guard.server";
 import { answerDelta, replayFrames, takeSseFrames } from "@dustinedwards/site-runtime/ai-ask";
 import { ASK_INDEX_QUERY, askIndexExpected } from "./search.server";
@@ -132,10 +131,8 @@ export function replayCachedAnswer(cached: { answer: string; chunks: unknown[] }
  */
 
 const QUERY_KEY = "ask:index:query";
-/** The sync whose end drops the cached answers, which were written against the index before it. */
+/** The running sync, whose end drops the cached answers; "!" after its id: a sync was asked for during it, so the next tick asks again. */
 const JOB_KEY = "ask:index:job";
-/** Set when a sync was asked for while an earlier one, which may have read D1 before the change, was running. */
-const AGAIN_KEY = "ask:index:again";
 const MARK_KEY = "ask:index:mark";
 
 const INDEX_TEMPLATE = "content_only";
@@ -148,16 +145,14 @@ async function ensureQuery(env: Env): Promise<void> {
     source_params: { d1: { query: ASK_INDEX_QUERY, template: INDEX_TEMPLATE } },
   });
   await env.APP_KV.put(QUERY_KEY, ASK_INDEX_QUERY);
-  logEvent("ASK_INDEX_QUERY_SET", { message: "ASK_INDEX_QUERY_SET dustinedwards-ask" });
+  logEvent("ASK_INDEX_QUERY_SET");
 }
 
-async function takeSetting(env: Env, key: string, value?: string): Promise<string | null> {
-  const row = await env.DB.prepare(
-    "DELETE FROM settings WHERE key = ?1 AND (?2 IS NULL OR value = ?2) RETURNING value",
-  )
-    .bind(key, value ?? null)
-    .first<{ value: string }>();
-  return row?.value ?? null;
+async function takeSetting(env: Env, key: string, value: string): Promise<boolean> {
+  const done = await env.DB.prepare("DELETE FROM settings WHERE key = ?1 AND value = ?2")
+    .bind(key, value)
+    .run();
+  return done.meta.changes > 0;
 }
 
 /** AI Search writes its times as "YYYY-MM-DD HH:MM:SS" in UTC. */
@@ -186,12 +181,14 @@ export async function startAskSync(
       `AI Search did not start a sync within ${ASK_SYNC_TIMEOUT_MS} ms`,
     );
     const joined = !(jobTime(job.started_at) >= asked);
-    await setSetting(env, JOB_KEY, job.id);
-    if (joined) await setSetting(env, AGAIN_KEY, why);
+    await env.DB.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)")
+      .bind(JOB_KEY, joined ? `${job.id}!` : job.id)
+      .run();
     return { ok: true, job, joined };
   } catch (error) {
-    console.error(JSON.stringify({ alert: "ask-sync-refused", why, detail: errorMessage(error) }));
-    return { ok: false, error: errorMessage(error) };
+    const detail = errorMessage(error);
+    console.error(JSON.stringify({ alert: "ask-sync-refused", why, detail }));
+    return { ok: false, error: detail };
   }
 }
 
@@ -213,11 +210,6 @@ export async function askSyncAfterWrite(env: Env, why: string) {
       };
 }
 
-/** What would change the visible corpus with no write: a scheduled post or section going live. */
-async function visibleMark(env: Env): Promise<string> {
-  return String(await askIndexExpected(env));
-}
-
 /**
  * The cron's minute: when the sync this site last asked for has ended, the cached answers are dropped (they were
  * written against the index before it) and a sync asked for during it is asked for again; and a change in how many
@@ -226,21 +218,25 @@ async function visibleMark(env: Env): Promise<string> {
 export async function askIndexTick(env: Env): Promise<string> {
   if (!askAvailable(env)) return "AI_SEARCH is not bound";
   const notes: string[] = [];
-  const pending = await getSetting(env, JOB_KEY);
-  if (pending) {
+  const row = (
+    await env.DB.prepare("SELECT value FROM settings WHERE key = ?1")
+      .bind(JOB_KEY)
+      .first<{ value: string }>()
+  )?.value;
+  if (row) {
+    const pending = row.replace("!", "");
     const info = await env.AI_SEARCH.jobs.get(pending).info();
-    if (info.ended_at) {
-      const ours = await takeSetting(env, JOB_KEY, pending);
+    if (info.ended_at && (await takeSetting(env, JOB_KEY, row))) {
       notes.push(`sync ${pending} ended (${info.end_reason ?? "no reason given"})`);
       notes.push(`${await invalidateAnswerCache(env)} cached answer(s) dropped`);
-      const again = ours && (await takeSetting(env, AGAIN_KEY));
-      if (again) {
-        const asked = await startAskSync(env, again);
+      if (row !== pending) {
+        const asked = await startAskSync(env, "again");
         notes.push(asked.ok ? `sync ${asked.job.id} asked for again` : asked.error);
       }
     }
   }
-  const mark = await visibleMark(env);
+  // What would change the corpus with no write: a scheduled post or section going live.
+  const mark = String(await askIndexExpected(env));
   if ((await env.APP_KV.get(MARK_KEY)) !== mark) {
     const asked = await startAskSync(env, "the visible corpus changed");
     if (asked.ok) await env.APP_KV.put(MARK_KEY, mark);
@@ -297,10 +293,7 @@ export async function syncAskAndWait(
       await new Promise((resolve) => setTimeout(resolve, pollMs));
       job = await env.AI_SEARCH.jobs.get(job.id).info();
     }
-    if (job.ended_at && asked.joined && Date.now() < deadline) {
-      await takeSetting(env, AGAIN_KEY);
-      continue;
-    }
+    if (job.ended_at && asked.joined && Date.now() < deadline) continue;
     if (job.ended_at) {
       // The tick would drop them within the minute; a deploy's first reader should not get one in between.
       await takeSetting(env, JOB_KEY, job.id);

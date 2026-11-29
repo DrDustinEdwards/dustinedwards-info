@@ -584,12 +584,11 @@ describe("startAskSync", () => {
 });
 
 describe("askIndexTick", () => {
-  it("leaves a newer sync's row and its again-request when the sync it read has ended", async () => {
-    await env.DB.prepare("DELETE FROM settings WHERE key LIKE 'ask:index:%'").run();
-    await env.DB.batch([
-      env.DB.prepare("INSERT INTO settings (key, value) VALUES ('ask:index:job', 'old')"),
-      env.DB.prepare("INSERT INTO settings (key, value) VALUES ('ask:index:again', 'why')"),
-    ]);
+  it("leaves a newer sync's row when the sync it read has ended", async () => {
+    await env.DB.prepare("DELETE FROM settings WHERE key = 'ask:index:job'").run();
+    await env.DB.prepare(
+      "INSERT INTO settings (key, value) VALUES ('ask:index:job', 'old!')",
+    ).run();
     const racing = {
       ...env,
       AI_SEARCH: {
@@ -606,13 +605,10 @@ describe("askIndexTick", () => {
       },
     } as unknown as Parameters<typeof askIndexTick>[0];
     await askIndexTick(racing);
-    const { results } = await env.DB.prepare(
-      "SELECT key, value FROM settings WHERE key LIKE 'ask:index:%' ORDER BY key",
-    ).all();
-    expect(results).toEqual([
-      { key: "ask:index:again", value: "why" },
-      { key: "ask:index:job", value: "new" },
-    ]);
+    const row = await env.DB.prepare(
+      "SELECT value FROM settings WHERE key = 'ask:index:job'",
+    ).first();
+    expect(row).toEqual({ value: "new" });
   });
 });
 
