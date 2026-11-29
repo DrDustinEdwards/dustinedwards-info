@@ -1,5 +1,7 @@
-import { libraryTwin, libraryTwinHeaders } from "~/kb/library-twin.server";
+import { libraryTwin } from "~/kb/library-twin.server";
+import { PROCEDURES_CACHE_TAG } from "~/kb/procedures/route";
 import { baseCitation, baseMarkdown } from "~/kb/libraries.mjs";
+import { twinResponse } from "~/lib/markdown-twin";
 import { SITE, SITE_ORIGIN } from "~/lib/seo";
 
 import type { Route } from "./+types/kb-library[.md]";
@@ -37,10 +39,5 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     citation.protocol,
     "",
   ].join("\n");
-  return new Response(body, {
-    headers: {
-      "content-type": "text/markdown; charset=utf-8",
-      ...libraryTwinHeaders(base, false),
-    },
-  });
+  return twinResponse(body, base.library, PROCEDURES_CACHE_TAG);
 }

@@ -17,6 +17,8 @@ import {
   recordPurges,
   carrelSend,
   carrelGet,
+  carrelRepublish,
+  carrelUnpublish,
 } from "./route-helpers";
 import { seedDictionary, seedPages } from "./seed";
 import { testEnv } from "./test-env";
@@ -206,14 +208,7 @@ describe("a draft entry is not shown", () => {
     async () => {
       expect((await pageData()).entry).not.toBeNull();
 
-      const down = await carrelSend("POST", `${PREFIX}/content/${ID}/unpublish`, {
-        expectedVersion: await versionOf(FILE),
-        changeId: "chg-down",
-      });
-      expect(down.status, await down.clone().text()).toBe(200);
-      const downBody = (await down.json()) as { status: string; version: string };
-      expect(downBody.status).toBe("draft");
-      expect(await source(FILE)).toMatch(/^draft: true$/m);
+      const draft = await carrelUnpublish(`${PREFIX}/content/${ID}`, FILE);
 
       // The page itself stays up: only its dictionary lead goes.
       expect((await pageData()).entry).toBeNull();
@@ -223,12 +218,7 @@ describe("a draft entry is not shown", () => {
       expect(await (await twin()).text()).not.toContain("Pronunciation audio");
       expect((await searchBodies()).some((body) => body.includes("KAP-sid"))).toBe(false);
 
-      const up = await carrelSend("POST", `${PREFIX}/content/${ID}/publish`, {
-        expectedVersion: downBody.version,
-        changeId: "chg-up",
-      });
-      expect(up.status, await up.clone().text()).toBe(200);
-      expect(await up.json()).toMatchObject({ status: "published" });
+      await carrelRepublish(`${PREFIX}/content/${ID}`, draft);
       expect((await pageData()).entry?.term).toBe("Capsid");
       expect(await html()).toContain(`data-cap="dictionary-entry"`);
       expect(await (await twin()).text()).toContain("[Pronunciation audio](/audio/capsid.mp3)");

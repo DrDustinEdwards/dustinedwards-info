@@ -16,6 +16,7 @@ import {
 } from "~/lib/context";
 import { loader as sitemapLoader } from "~/routes/sitemap";
 import { SITE_ORIGIN } from "~/lib/seo";
+import { source, versionOf } from "./source-stub";
 import { testEnv } from "./test-env";
 
 /**
@@ -78,6 +79,29 @@ export const carrelSend = (method: "PUT" | "POST", url: string, body: unknown) =
     request: new Request(url, { method, headers: carrelHeaders(), body: JSON.stringify(body) }),
     context: routeContext(),
   });
+
+/** Unpublishes `id` through Carrel and checks its file now says draft; returns the draft's version. */
+export async function carrelUnpublish(url: string, file: string) {
+  const down = await carrelSend("POST", `${url}/unpublish`, {
+    expectedVersion: await versionOf(file),
+    changeId: "chg-down",
+  });
+  expect(down.status, await down.clone().text()).toBe(200);
+  const body = (await down.json()) as { status: string; version: string };
+  expect(body.status).toBe("draft");
+  expect(await source(file)).toMatch(/^draft: true$/m);
+  return body.version;
+}
+
+/** Publishes the draft at `version` back through Carrel. */
+export async function carrelRepublish(url: string, version: string) {
+  const up = await carrelSend("POST", `${url}/publish`, {
+    expectedVersion: version,
+    changeId: "chg-up",
+  });
+  expect(up.status, await up.clone().text()).toBe(200);
+  expect(await up.json()).toMatchObject({ status: "published" });
+}
 
 function carrelHeaders() {
   return {
@@ -210,6 +234,14 @@ export const operatorEnv = () => env as unknown as Parameters<typeof runTool>[0]
 export const operator = { kind: "operator", id: "test" } as const;
 
 /** The compiled record of a procedure, as its page loader hands it to the route. */
+/** A procedure's stored record, as its D1 row holds it; `{}` when there is no row. */
+export async function storedProcedure<T = Record<string, unknown>>(slug: string): Promise<T> {
+  const row = await testEnv.DB.prepare("SELECT record FROM procedures WHERE slug = ?1")
+    .bind(slug)
+    .first<{ record: string }>();
+  return JSON.parse(row?.record ?? "{}") as T;
+}
+
 export async function procedureRecord(slug: string) {
   const out = await procedureLoader({
     request: new Request(`https://example.com/research/protocols/${slug}`),

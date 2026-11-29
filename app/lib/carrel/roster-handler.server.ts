@@ -1,125 +1,29 @@
-// The roster kind of Carrel's /content group (docs/ROSTER.md): ids are `roster.<year>` (the registry encodes
-// them), the year being the cohort's file key (content/roster/2025.md). Every write is saveRoster, the one
-// path a cohort reaches the repository by, so a cohort saved through Carrel is validated by the code CI
-// runs, committed, written to D1 and live on the next request with no deploy. There is no editor in the
-// site's admin for this kind and no operator save tool. A cohort has no draft state: it is public when it
-// is saved, so saving and publishing are the same write and unpublishing is refused.
-
-import { RefusedError, VersionConflictError } from "@dustinedwards/site-api";
-import type { ContentSummary, WriteResult } from "@dustinedwards/site-api";
+// The roster kind of Carrel's /content group (docs/ROSTER.md): ids are `roster.<year>` (the registry encodes them),
+// the year being the cohort's file key (content/roster/2025.md).
 
 import { listRosterRows } from "~/db/roster";
-import type { ContentKindHandler } from "~/lib/carrel/content-kinds.server";
-import { asSiteApiError, fileForSave } from "~/lib/carrel/errors.server";
-import { fileRevisions, fileRevisionSource, readFile } from "~/lib/source/store.server";
+import { fileKindHandler } from "~/lib/carrel/file-kind-handler.server";
 import { ROSTER_PAGE_PATH, rosterPath } from "~/lib/roster/compile.mjs";
 import { COHORT_SLUG, saveRoster } from "~/lib/roster/save.server";
 
-type RosterEnv = Env;
-
-/** The title Carrel shows: the cohort's year, which is all a cohort is named. */
-const titleOf = (slug: string) => `${slug} cohort`;
-
-export function rosterHandler(env: RosterEnv): ContentKindHandler {
-  /** One write through saveRoster as the Carrel actor, answered in the package's terms. */
-  async function write(
-    slug: string,
-    changeId: string,
-    raw: string,
-    expectedVersion: string | null,
-  ): Promise<WriteResult> {
-    try {
-      const saved = await saveRoster(env, {
-        slug,
-        raw,
-        expectedBlobSha: expectedVersion ?? undefined,
-        isNew: expectedVersion === null,
-        actor: { kind: "carrel", changeId },
-      });
-      return { id: slug, version: saved.sourceBlobSha, status: "published", changeId };
-    } catch (error) {
-      // A RosterInvalid carries every message the validator gave; asSiteApiError passes them on.
-      return asSiteApiError(env, error, rosterPath(slug));
-    }
-  }
-
-  /** A slug that is not a year owns no file, so a read of it is a missing id and never a path to read. */
-  const owns = (slug: string) => COHORT_SLUG.test(slug);
-
-  return {
+export const rosterHandler = (env: Env) =>
+  fileKindHandler(env, {
     kind: "roster",
-
-    async list() {
-      const summaries: ContentSummary[] = (await listRosterRows(env)).map((row) => ({
-        id: row.slug,
-        kind: "roster",
-        title: titleOf(row.slug),
-        status: "published",
-        // A cohort has no page of its own: it is listed on the program page, under its heading.
-        path: `${ROSTER_PAGE_PATH}#year-${row.year}`,
-        publishAt: null,
-        publishedAt: null,
-        updatedAt: row.syncedAt.toISOString(),
-      }));
-      return summaries;
-    },
-
-    async get(slug) {
-      if (!owns(slug)) return null;
-      const file = await readFile(env, rosterPath(slug));
-      if (!file) return null;
-      const row = await env.DB.prepare(`SELECT synced_at FROM roster WHERE slug = ?1`)
+    slug: COHORT_SLUG,
+    badSlug: (slug) =>
+      `"${slug}" is not a cohort file key; a cohort is named for its year, such as 2025.`,
+    noDraft:
+      "A roster cohort has no draft state, so it cannot be unpublished. To remove a cohort, delete its file " +
+      "from content/roster/ in a commit; the next content sync removes its row.",
+    file: rosterPath,
+    // Listed on the program page, under its heading.
+    shownAt: (slug) => `${ROSTER_PAGE_PATH}#year-${slug}`,
+    // A cohort is named only by its year.
+    title: (slug) => `${slug} cohort`,
+    rows: listRosterRows,
+    row: (env, slug) =>
+      env.DB.prepare(`SELECT synced_at FROM roster WHERE slug = ?1`)
         .bind(slug)
-        .first<{ synced_at: number }>();
-      return {
-        id: slug,
-        kind: "roster",
-        title: titleOf(slug),
-        status: "published",
-        path: `${ROSTER_PAGE_PATH}#year-${slug}`,
-        publishAt: null,
-        publishedAt: null,
-        updatedAt: row ? new Date(row.synced_at * 1000).toISOString() : null,
-        format: "markdown",
-        source: file.content,
-        version: file.sha,
-      };
-    },
-
-    // Creates a cohort (no version) or edits one (its version), as every kind does; either way it is public.
-    async saveDraft(slug, input) {
-      if (!owns(slug))
-        throw new RefusedError(
-          `"${slug}" is not a cohort file key; a cohort is named for its year, such as 2025.`,
-        );
-      await fileForSave(env, rosterPath(slug), input.expectedVersion);
-      return write(slug, input.changeId, input.source, input.expectedVersion);
-    },
-
-    async publish(slug, input) {
-      if (!owns(slug))
-        throw new RefusedError(
-          `"${slug}" is not a cohort file key; a cohort is named for its year, such as 2025.`,
-        );
-      // Read even when source is sent: a version for an id that does not exist is a conflict.
-      const file = await readFile(env, rosterPath(slug));
-      if (!file) throw new VersionConflictError(null);
-      return write(slug, input.changeId, input.source ?? file.content, input.expectedVersion);
-    },
-
-    async unpublish() {
-      throw new RefusedError(
-        "A roster cohort has no draft state, so it cannot be unpublished. To remove a cohort, delete its file " +
-          "from content/roster/ in a commit; the next content sync removes its row.",
-      );
-    },
-
-    revisions(slug) {
-      return fileRevisions(env, owns(slug) ? rosterPath(slug) : null);
-    },
-
-    revisionSource(slug, version) {
-      return fileRevisionSource(env, owns(slug) ? rosterPath(slug) : null, version);
-    },
-  };
-}
+        .first<{ synced_at: number }>(),
+    save: saveRoster,
+  });

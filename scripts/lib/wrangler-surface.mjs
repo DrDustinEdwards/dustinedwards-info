@@ -1,29 +1,3 @@
-import { readFileSync } from "node:fs";
-
-import { ts } from "@dustinedwards/devkit/node/syntax";
-
-/**
- * TypeScript's own JSONC reader, which knows a string from a comment. The regex it replaces took
- * the `/*` in a comment naming `/api/auth/*` as a block opener, so one later star-slash anywhere
- * would have silently deleted every key between them; it also refused a trailing comma.
- *
- * @param {string} path
- * @returns {any}
- */
-export function parseJsonc(path) {
-  // TypeScript asserts its file names are forward-slashed when it attaches a diagnostic.
-  const result = ts.parseConfigFileTextToJson(
-    path.replaceAll("\\", "/"),
-    readFileSync(path, "utf8"),
-  );
-  if (result.error) {
-    throw new Error(
-      `${path} is not valid JSONC: ${ts.flattenDiagnosticMessageText(result.error.messageText, "\n")}`,
-    );
-  }
-  return result.config;
-}
-
 /**
  * Settings omit account-scoped identifiers: the tracked example carries placeholders for those.
  *

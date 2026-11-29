@@ -1,7 +1,7 @@
 import { listPublishedRecordsOfProfile } from "~/db/procedures";
 import { getEnv } from "~/lib/context";
 import { LICENSE_LINK } from "~/lib/license.mjs";
-import { canonicalLink } from "~/lib/markdown-twin";
+import { canonicalLink, twinNotFound } from "~/lib/markdown-twin";
 import { SHARED_CACHE_CONTROL } from "~/lib/seo";
 import { PROCEDURES_CACHE_TAG } from "~/kb/procedures/route";
 import { baseAtLibrary, baseItems } from "./libraries.mjs";
@@ -20,20 +20,16 @@ export async function libraryTwin(
   const items = base
     ? baseItems(base, await listPublishedRecordsOfProfile(getEnv(context), base.profile))
     : [];
-  if (!base || items.length === 0)
-    return new Response("Not found\n", {
-      status: 404,
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    });
+  if (!base || items.length === 0) return twinNotFound();
   return { base, items, url };
 }
 
-/** The headers every library twin carries; the data twins also name the license. */
-export function libraryTwinHeaders(base: { library: string }, license: boolean) {
+/** The headers the data twins (.csv, .json) carry, the license among them. */
+export function libraryTwinHeaders(base: { library: string }) {
   return {
     "cache-control": SHARED_CACHE_CONTROL,
     "cache-tag": PROCEDURES_CACHE_TAG,
     "x-robots-tag": "noindex",
-    link: license ? `${canonicalLink(base.library)}, ${LICENSE_LINK}` : canonicalLink(base.library),
+    link: `${canonicalLink(base.library)}, ${LICENSE_LINK}`,
   };
 }

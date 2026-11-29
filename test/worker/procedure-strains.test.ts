@@ -9,7 +9,13 @@ import { procedurePath } from "~/kb/procedures/parse.mjs";
 import { saveRegistryItem } from "~/kb/registry/save.server";
 
 import isolation from "../../content/procedures/phage-isolation.md?raw";
-import { recordPurges, operatorEnv, operator, procedureRecord } from "./route-helpers";
+import {
+  recordPurges,
+  operatorEnv,
+  operator,
+  procedureRecord,
+  storedProcedure,
+} from "./route-helpers";
 import { putSource, removeSource, stubSources, type SourceStub } from "./source-stub";
 import { equipmentRepoFiles, reagentRepoFiles } from "./seed";
 
@@ -62,17 +68,11 @@ const save = async () => {
   expect(saved.ok, JSON.stringify(saved)).toBe(true);
 };
 const record = () => procedureRecord(SLUG);
-const stored = async () =>
-  JSON.parse(
-    (
-      await env.DB.prepare("SELECT record FROM procedures WHERE slug = ?1")
-        .bind(SLUG)
-        .first<{ record: string }>()
-    )?.record ?? "{}",
-  ) as {
+const stored = () =>
+  storedProcedure<{
     hostStrains: Array<{ id: string; name: string; collectionNumber: string | null }>;
     hostStrain: string | null;
-  };
+  }>(SLUG);
 
 describe("a protocol that names its host strains by id", () => {
   it(
@@ -142,15 +142,7 @@ describe("a protocol that names a strain only as an organism", () => {
       });
       expect(saved.ok, JSON.stringify(saved)).toBe(true);
       const names = async () =>
-        (
-          JSON.parse(
-            (
-              await env.DB.prepare("SELECT record FROM procedures WHERE slug = ?1")
-                .bind(SLUG)
-                .first<{ record: string }>()
-            )?.record ?? "{}",
-          ) as { organismNames: Record<string, string> }
-        ).organismNames;
+        (await storedProcedure<{ organismNames: Record<string, string> }>(SLUG)).organismNames;
       expect(await names()).toEqual({
         smegmatis: "Mycobacterium smegmatis",
         foliorum: "Microbacterium foliorum",

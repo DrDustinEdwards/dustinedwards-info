@@ -13,6 +13,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { base, items, url } = twin;
   const rows = baseRecords(base, items, url.searchParams, SITE_ORIGIN);
   return csvResponse(libraryCsv(rows), `dustin-edwards-${base.id}.csv`, {
-    headers: libraryTwinHeaders(base, true),
+    headers: libraryTwinHeaders(base),
   });
 }

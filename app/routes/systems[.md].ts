@@ -1,8 +1,8 @@
 import { modelMarkdown, systemMarkdown } from "capsomer/behavior/system-model";
 import { data } from "react-router";
 
-import { canonicalLink } from "~/lib/markdown-twin";
-import { SHARED_CACHE_CONTROL, SITE_ORIGIN, publicHtmlHeaders } from "~/lib/seo";
+import { twinResponse } from "~/lib/markdown-twin";
+import { SITE_ORIGIN, publicHtmlHeaders } from "~/lib/seo";
 import { SYSTEMS_PATH, loadSystemModel, systemPath, twinOptions } from "~/lib/systems.mjs";
 
 import type { Route } from "./+types/systems[.md]";
@@ -21,14 +21,11 @@ export function loader({ params }: Route.LoaderArgs) {
   const body =
     id === undefined ? modelMarkdown(MODEL, options) : systemMarkdown(MODEL, id, options);
   if (body === null) throw data(null, { status: 404 });
-  return new Response(`${body}\n`, {
-    headers: {
-      "content-type": "text/markdown; charset=utf-8",
-      "cache-control": SHARED_CACHE_CONTROL,
-      // The pages' own tag, so one purge reaches every page and twin.
-      "cache-tag": publicHtmlHeaders()["Cache-Tag"],
-      "x-robots-tag": "noindex",
-      link: canonicalLink(id === undefined ? SYSTEMS_PATH : systemPath(id)),
-    },
-  });
+  // The pages' own tag, so one purge reaches every page and twin.
+  return twinResponse(
+    `${body}
+`,
+    id === undefined ? SYSTEMS_PATH : systemPath(id),
+    publicHtmlHeaders()["Cache-Tag"],
+  );
 }

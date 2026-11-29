@@ -4,7 +4,7 @@ import {
   listPublishedRecordsOfProfile,
 } from "~/db/procedures";
 import { getEnv } from "~/lib/context";
-import { canonicalLink } from "~/lib/markdown-twin";
+import { twinNotFound, twinResponse } from "~/lib/markdown-twin";
 import { libraryItems } from "~/kb/procedures/library.mjs";
 import { workflowContext, workflowMarkdown } from "~/kb/procedures/library-workflow.mjs";
 import { withLineage } from "~/kb/procedures/lineage.mjs";
@@ -12,7 +12,7 @@ import { lineageFor } from "~/kb/procedures/lineage.server";
 import { proofMarkdown } from "~/kb/procedures/proof.mjs";
 import { proofFor } from "~/kb/procedures/proof.server";
 import { PROCEDURES_CACHE_TAG } from "~/kb/procedures/route";
-import { SHARED_CACHE_CONTROL, SITE_ORIGIN } from "~/lib/seo";
+import { SITE_ORIGIN } from "~/lib/seo";
 
 import type { Route } from "./+types/procedure[.md]";
 
@@ -25,10 +25,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = getEnv(context);
   const stored = await getPublishedProcedureMarkdown(env, path);
   if (stored === null) {
-    return new Response("Not found\n", {
-      status: 404,
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    });
+    return twinNotFound();
   }
   // A protocol's place in the phage workflow depends on the other protocols, so it is added here, not stored in the row.
   const workflow = workflowMarkdown(
@@ -44,14 +41,5 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     ? withLineage(stored, row.record, await lineageFor(env, row.record), SITE_ORIGIN)
     : stored;
   const markdown = extra ? `${named.trimEnd()}\n\n${extra}\n` : named;
-  return new Response(markdown, {
-    headers: {
-      "content-type": "text/markdown; charset=utf-8",
-      "cache-control": SHARED_CACHE_CONTROL,
-      "cache-tag": PROCEDURES_CACHE_TAG,
-      // As every other page twin (public/_headers): the HTML page is the one to index.
-      "x-robots-tag": "noindex",
-      link: canonicalLink(path),
-    },
-  });
+  return twinResponse(markdown, path, PROCEDURES_CACHE_TAG);
 }

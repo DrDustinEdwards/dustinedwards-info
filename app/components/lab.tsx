@@ -353,16 +353,7 @@ export function LabReagents({ result }: { result: CatalogResult<ReagentRow> }) {
               ) : (
                 ""
               ),
-            protocols: (r) => (
-              <>
-                {r.uses.map((u, i) => (
-                  <span key={u.path}>
-                    {i > 0 ? "; " : null}
-                    <a href={u.path}>{u.title}</a>
-                  </span>
-                ))}
-              </>
-            ),
+            protocols: (r) => <UsesCell uses={r.uses} />,
           }}
         />
       </div>
@@ -386,21 +377,22 @@ export function LabEquipment({ result }: { result: CatalogResult<EquipmentRow> }
           cells={{
             manufacturer: (e) => e.manufacturer ?? <NotFound reason={e.manufacturerMissing} />,
             rotor: (e) => e.rotor ?? (e.rotorMissing ? <NotFound reason={e.rotorMissing} /> : ""),
-            protocols: (e) => (
-              <>
-                {e.uses.map((u, i) => (
-                  <span key={u.path}>
-                    {i > 0 ? "; " : null}
-                    <a href={u.path}>{u.title}</a>
-                  </span>
-                ))}
-              </>
-            ),
+            protocols: (e) => <UsesCell uses={e.uses} />,
           }}
         />
       </div>
     </>
   );
+}
+
+/** A catalog row's protocols, each linked, separated by semicolons. */
+function UsesCell({ uses }: { uses: Array<{ path: string; title: string }> }) {
+  return uses.map((u, i) => (
+    <span key={u.path}>
+      {i > 0 ? "; " : null}
+      <a href={u.path}>{u.title}</a>
+    </span>
+  ));
 }
 
 /** The protocols that use an item, each linked: computed from the protocols that name it, never stored on the item. */

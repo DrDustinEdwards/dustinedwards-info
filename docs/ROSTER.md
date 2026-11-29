@@ -7,7 +7,7 @@ rows at request time, so a roster edit goes live without a build or deploy. Only
 the placement or this format goes through a build.
 
 There is ONE write path: Carrel saves a cohort through site-api's adapter (`roster.<year>` in the `/content`
-group, handler `app/lib/carrel/roster-handler.server.ts`). There is no admin editor and no operator save tool.
+group, handler `app/lib/carrel/roster-handler.server.ts` on `file-kind-handler.server.ts`). There is no admin editor and no operator save tool.
 The roster is read through Carrel too. `sync_roster` converges D1 to the files.
 
 ## The file

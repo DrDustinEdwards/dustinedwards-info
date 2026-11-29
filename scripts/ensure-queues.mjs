@@ -6,8 +6,9 @@
  * and each consumer's dead_letter_queue, at the top level and in every env block.
  * Env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Argument: the config path (default wrangler.jsonc).
  */
-import { isMain } from "@dustinedwards/devkit/node";
-import { parseJsonc } from "./lib/wrangler-surface.mjs";
+import { readFileSync } from "node:fs";
+
+import { isMain, parseJsonc } from "@dustinedwards/devkit/node";
 
 const API = "https://api.cloudflare.com/client/v4";
 
@@ -56,7 +57,7 @@ async function main() {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   if (!token || !account)
     throw new Error("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required.");
-  const wanted = queueNames(parseJsonc(process.argv[2] ?? "wrangler.jsonc"));
+  const wanted = queueNames(parseJsonc(readFileSync(process.argv[2] ?? "wrangler.jsonc", "utf8")));
 
   const existing = new Set();
   for (let page = 1; ; page++) {

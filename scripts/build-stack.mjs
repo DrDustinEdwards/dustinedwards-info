@@ -2,8 +2,8 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseJsonc, surfaceOf, unhandledBindingKinds } from "./lib/wrangler-surface.mjs";
-import { isMain } from "@dustinedwards/devkit/node";
+import { surfaceOf, unhandledBindingKinds } from "./lib/wrangler-surface.mjs";
+import { isMain, parseJsonc } from "@dustinedwards/devkit/node";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -50,7 +50,7 @@ function serialize(value) {
 
 function buildStack() {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  const config = parseJsonc(EXAMPLE_CONFIG);
+  const config = /** @type {any} */ (parseJsonc(readFileSync(EXAMPLE_CONFIG, "utf8")));
   const notes = JSON.parse(readFileSync(NOTES_PATH, "utf8"));
 
   // A binding kind no reader knows would be left off the colophon without a word.

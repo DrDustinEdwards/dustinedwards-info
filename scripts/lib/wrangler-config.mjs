@@ -3,10 +3,11 @@
  * at whatever still answers to it. Reads the real file; the example carries placeholder ids.
  */
 
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseJsonc } from "./wrangler-surface.mjs";
+import { parseJsonc } from "@dustinedwards/devkit/node";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CONFIG = join(root, "wrangler.jsonc");
@@ -17,7 +18,7 @@ const CONFIG = join(root, "wrangler.jsonc");
  * @returns {any}
  */
 function readWranglerConfig() {
-  return parseJsonc(CONFIG);
+  return parseJsonc(readFileSync(CONFIG, "utf8"));
 }
 
 /**
