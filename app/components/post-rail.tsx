@@ -1,12 +1,9 @@
+import { dayKey } from "@dustinedwards/site-runtime/time";
 import { CONTENTS_MIN, PageContents } from "~/components/page-contents";
 
 import type { Route } from "../routes/+types/blog.$slug";
 
 type LoadedPost = Route.ComponentProps["loaderData"]["post"];
-
-function ymd(value: Date | string | number) {
-  return new Date(value).toISOString().slice(0, 10);
-}
 
 /** The rail: the machine-readable dates and, from `CONTENTS_MIN` sections, the contents. */
 export function PostRail({
@@ -26,7 +23,7 @@ export function PostRail({
           <>
             <b>
               <time className="dt-published" dateTime={new Date(post.publishAt).toISOString()}>
-                {ymd(post.publishAt)}
+                {dayKey(post.publishAt, "UTC")}
               </time>
             </b>
             Published
@@ -37,7 +34,7 @@ export function PostRail({
           <>
             <b>
               <time className="dt-updated" dateTime={new Date(post.updatedAt!).toISOString()}>
-                {ymd(post.updatedAt!)}
+                {dayKey(post.updatedAt!, "UTC")}
               </time>
             </b>
             Updated

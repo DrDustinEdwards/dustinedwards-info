@@ -17,11 +17,6 @@ export function isDate(text) {
   return DATE.test(text) && !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === text;
 }
 
-/** Today in UTC, as YYYY-MM-DD. @param {number} nowMs */
-export function today(nowMs) {
-  return new Date(nowMs).toISOString().slice(0, 10);
-}
-
 /**
  * An optional amount: null when blank, a finite number of zero or more, or a refusal in words.
  * @param {string} text

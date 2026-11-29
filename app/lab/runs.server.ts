@@ -6,6 +6,7 @@
  * own page.
  */
 
+import { dayKey } from "@dustinedwards/site-runtime/time";
 import { errorMessage } from "@dustinedwards/site-runtime/log";
 import { can, type Actor } from "@dustinedwards/site-runtime/members";
 
@@ -20,7 +21,7 @@ import {
   type RunRow,
 } from "~/db/runs";
 
-import { amountOf, amountText, field, idOf, isDate, today } from "./forms.mjs";
+import { amountOf, amountText, field, idOf, isDate } from "./forms.mjs";
 import { itemNames, withItem } from "./inventory.server";
 import { PERMISSION } from "./titles.mjs";
 
@@ -169,9 +170,10 @@ export async function recordRun(
       ? { slug, title: slug, version: replaces.procedure_version }
       : (await listRunnableProcedures(env)).find((p) => p.slug === slug);
   if (!procedure) return refused("Choose the protocol the run followed.");
-  const runOn = field(form, "run_on") || today(nowMs);
+  const runOn = field(form, "run_on") || dayKey(nowMs, "UTC");
   if (!isDate(runOn)) return refused(`Not a date (YYYY-MM-DD): ${runOn}.`);
-  if (runOn > today(nowMs)) return refused("A run is recorded on or after the day it happened.");
+  if (runOn > dayKey(nowMs, "UTC"))
+    return refused("A run is recorded on or after the day it happened.");
   const outcome = field(form, "outcome") || "completed";
   if (!(OUTCOMES as readonly string[]).includes(outcome))
     return refused(`Unknown outcome: ${outcome}.`);
