@@ -132,9 +132,9 @@ export function replayCachedAnswer(cached: { answer: string; chunks: unknown[] }
  */
 
 const QUERY_KEY = "ask:index:query";
-/** The sync whose end drops the cached answers, which were written against the index before it. A settings row: the tick ends it only if it still holds the sync it read. */
+/** The sync whose end drops the cached answers, which were written against the index before it. */
 const JOB_KEY = "ask:index:job";
-/** Set when a sync was asked for while an earlier one, which may have read D1 before the change, was running. A settings row. */
+/** Set when a sync was asked for while an earlier one, which may have read D1 before the change, was running. */
 const AGAIN_KEY = "ask:index:again";
 const MARK_KEY = "ask:index:mark";
 
@@ -151,7 +151,6 @@ async function ensureQuery(env: Env): Promise<void> {
   logEvent("ASK_INDEX_QUERY_SET", { message: "ASK_INDEX_QUERY_SET dustinedwards-ask" });
 }
 
-/** Deletes the row only while it still holds `value` (any value when omitted); the value it held, or null. */
 async function takeSetting(env: Env, key: string, value?: string): Promise<string | null> {
   const row = await env.DB.prepare(
     "DELETE FROM settings WHERE key = ?1 AND (?2 IS NULL OR value = ?2) RETURNING value",
@@ -234,7 +233,6 @@ export async function askIndexTick(env: Env): Promise<string> {
       const ours = await takeSetting(env, JOB_KEY, pending);
       notes.push(`sync ${pending} ended (${info.end_reason ?? "no reason given"})`);
       notes.push(`${await invalidateAnswerCache(env)} cached answer(s) dropped`);
-      // A newer sync replaced the row meanwhile: its again-request is its own, left for its end.
       const again = ours && (await takeSetting(env, AGAIN_KEY));
       if (again) {
         const asked = await startAskSync(env, again);

@@ -595,7 +595,6 @@ describe("askIndexTick", () => {
       AI_SEARCH: {
         jobs: {
           get: () => ({
-            // A publish asks for a newer sync while the tick is reading this one.
             info: async () => {
               await env.DB.prepare(
                 "UPDATE settings SET value = 'new' WHERE key = 'ask:index:job'",
