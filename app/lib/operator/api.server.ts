@@ -124,7 +124,9 @@ export async function runTool(
         if (!ctx) return { ok: false, status: 500, error: "run_job needs the request's context." };
         return {
           ok: true,
-          data: await runJobTool(env.DB, () => siteJobs(env, ctx, new Date())).run(args),
+          data: await runJobTool(env.DB, () => siteJobs(env, ctx, new Date()), {
+            lock: env.CRON_LOCK,
+          }).run(args),
         };
 
       case "list_procedures": {
