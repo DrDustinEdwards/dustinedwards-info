@@ -11,8 +11,10 @@ name: system-model
 # refuse fails this run and reaches no pull request.
 #
 # When it changed, the run commits to one branch, system-model/refresh, opens a pull request
-# labeled `visual` (a visitor sees the change)
 # or updates the one already open, and dispatches CI and the map's browser checks on that branch.
+# Only a change that shows something new (a system, a system gone public, a repo link:
+# scripts/lib/model-exposure.mjs) is labeled `visual` and waits for Dustin's yes; any other change
+# is set to auto-merge on green (Dustin, 2026-12-04: model-only data needs no visual gate).
 # The dispatch is needed because GitHub starts no workflow from GITHUB_TOKEN's own events
 # (Dustin turned on "Allow GitHub Actions to create and approve pull requests", 2026-10-11, and
 # ruled GITHUB_TOKEN, no extra token).
@@ -89,6 +91,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: system-model/refresh
           OPEN_NUMBER: ${{ steps.open.outputs.number }}
+          EXPOSURE: ${{ steps.refresh.outputs.exposure }}
         run: |
           as_of=$(node -p 'require("./data/system-model.json").as_of')
           title="System model: Capsid's public model of $as_of"
@@ -100,10 +103,19 @@ jobs:
           # The branch is this workflow's alone, so each change replaces it with one commit on main.
           git push --force origin "$BRANCH"
           if [ -z "$OPEN_NUMBER" ]; then
-            gh pr create --head "$BRANCH" --base main --label visual --title "$title" \
-              --body "The daily refresh (.github/workflows/system-model.yml) found Capsid's public model changed. The diff is data/system-model.json only, checked by app/lib/systems.mjs. /systems shows it once merged. Visual: waits for Dustin's yes."
+            gh pr create --head "$BRANCH" --base main --title "$title" \
+              --body "The daily refresh (.github/workflows/system-model.yml) found Capsid's public model changed. The diff is data/system-model.json only, checked by app/lib/systems.mjs. /systems shows it once merged."
+            OPEN_NUMBER=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
           else
             gh pr edit "$OPEN_NUMBER" --title "$title"
+          fi
+          if [ "$EXPOSURE" = "true" ]; then
+            # New public exposure: a visitor sees something new, so it waits for Dustin's yes.
+            gh pr edit "$OPEN_NUMBER" --add-label visual
+            gh pr merge "$OPEN_NUMBER" --disable-auto || true
+          else
+            gh pr edit "$OPEN_NUMBER" --remove-label visual || true
+            gh pr merge "$OPEN_NUMBER" --auto --squash
           fi
           gh workflow run ci.yml --ref "$BRANCH"
           gh workflow run systems-map.yml --ref "$BRANCH"
