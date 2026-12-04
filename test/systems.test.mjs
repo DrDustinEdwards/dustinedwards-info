@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { loadSystemModel, mapData, systemPath } from "../app/lib/systems.mjs";
+import { newExposure } from "../scripts/lib/model-exposure.mjs";
 
 const fixture = () => ({
   version: 1,
@@ -147,7 +148,19 @@ await test("the daily refresh writes only a checked model that says something ne
     run = await refresh();
     assert.match(run.stdout, /changed=true/);
     assert.match(run.stdout, /same_as_open=false/);
+    assert.match(run.stdout, /exposure=false/, "new words alone held the pull request");
     assert.match(read(file, "utf8"), /now with more/);
+
+    // New exposure holds the pull request for Dustin: a system, a system gone public, a repo link.
+    const wider = fixture();
+    wider.systems[0].private = true;
+    wider.systems[0].repos = [];
+    wider.systems.push({ ...wider.systems[1], id: "extra" });
+    assert.deepEqual(newExposure(wider, fixture()), [
+      "core: now public",
+      "core: new repo link https://github.com/example/core",
+    ]);
+    assert.deepEqual(newExposure(fixture(), wider), ["extra: new system"]);
 
     // The open pull request already carries this model: a new date alone leaves it alone.
     const open = join(mkdtempSync(join(tmpdir(), "system-model-open-")), "open.json");
