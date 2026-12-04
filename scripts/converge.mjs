@@ -180,9 +180,11 @@ announce("build:content, the local build product the sync reads");
 if (
   (await run("npm", ["run", "build:stack"])).code !== 0 ||
   (await run("npm", ["run", "build:content"])).code !== 0 ||
-  (await run("npm", ["run", "build:diagrams"], {
-    env: { PATH: process.env.PATH, HOME: process.env.HOME },
-  })).code !== 0 ||
+  (
+    await run("npm", ["run", "build:diagrams"], {
+      env: { PATH: process.env.PATH, HOME: process.env.HOME },
+    })
+  ).code !== 0 ||
   (await run("npm", ["run", "build:content"])).code !== 0
 ) {
   refuse("the content build failed", "NOTHING WAS SYNCED.");
