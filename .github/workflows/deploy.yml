@@ -105,12 +105,11 @@ jobs:
       keep-assets: build/client
       sha-var: DEPLOY_SHA
       verify-command: node "$DEVKIT_DIR/bin/verify-deploy.mjs" https://dustinedwards.info --page / --page /colophon --health /health
-      # Puppeteer's Chromium draws the mermaid diagrams a post published through Carrel brings.
-      rebuild: puppeteer
       # The config's redacted values, any new queue, the additive migrations, then the build from D1's content (a path
       # D1 has never held is seeded from the repository first). D1's mermaid is drawn here, so its pictures ship with
-      # the build; the second build:content reads their sizes. Chromium gets no secret in its environment. The sysctl lets Chromium keep its sandbox on Ubuntu 24.04
-      # (browser.yml).
+      # the build; the second build:content reads their sizes. The runner's own Chrome draws them, with no secret in
+      # its environment: Ubuntu 24.04's AppArmor profile for /opt/google/chrome/chrome lets it keep its sandbox without
+      # the sudo this job lacks.
       pre-deploy: >-
         node scripts/apply-config-ids.mjs
         && node scripts/ensure-queues.mjs wrangler.jsonc
@@ -119,8 +118,7 @@ jobs:
         && node scripts/pull-sources.mjs --remote
         && npm run build:stack
         && npm run build:content
-        && sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
-        && env -i PATH="$PATH" HOME="$HOME" npm run build:diagrams
+        && env -i PATH="$PATH" HOME="$HOME" MERMAID_PUPPETEER_CONFIG='{"executablePath":"/opt/google/chrome/chrome"}' npm run build:diagrams
         && npm run build:content
         && npm run build
     secrets:
@@ -161,15 +159,14 @@ jobs:
           [ -n "$OPERATOR_TOKEN" ] || { echo "::error::The OPERATOR_TOKEN secret is not set, so nothing can be synced."; exit 1; }
           printf '%s' "$OPERATOR_TOKEN" > "$RUNNER_TEMP/operator-token"
           chmod 600 "$RUNNER_TEMP/operator-token"
-      # Converge draws D1's mermaid diagrams in Chromium, which needs this on Ubuntu 24.04 (browser.yml).
-      - name: Allow Chromium's sandbox to start
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Converge
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           OPERATOR_TOKEN_FILE: ${{ runner.temp }}/operator-token
           GH_TOKEN: ${{ github.token }}
+          # The site job's Chrome, for the diagrams (see its pre-deploy).
+          MERMAID_PUPPETEER_CONFIG: '{"executablePath":"/opt/google/chrome/chrome"}'
         run: node scripts/converge.mjs
       # Every sitemap page fetched once, so its first reader gets a stored page. It never fails the job.
       - name: Warm the stored pages
