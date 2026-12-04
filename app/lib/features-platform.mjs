@@ -168,7 +168,7 @@ export const PLATFORM_SECTIONS = Object.freeze([
       {
         name: "The same checks everywhere",
         program: "shared",
-        text: "devkit runs one set of pull request checks: workflow audits, dependency scans, bundle size, bloat and an automatic reviewer.",
+        text: "devkit runs one set of pull request checks: workflow audits, dependency scans, bloat and an automatic reviewer.",
       },
       {
         name: "A shared-code check",
