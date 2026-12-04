@@ -351,7 +351,15 @@ const OWNER_PHOTO_SQUARE = {
 
 function photoObject(origin: string, photo: { key: string; width: number; height: number }) {
   const url = `${origin}/media/${photo.key}`;
-  return { "@type": "ImageObject", url, contentUrl: url, width: photo.width, height: photo.height };
+  return {
+    "@type": "ImageObject",
+    url,
+    contentUrl: url,
+    width: photo.width,
+    height: photo.height,
+    creator: { "@type": "Organization", name: "Tarleton State University" },
+    creditText: "Tarleton State University",
+  };
 }
 
 const GERMOMICS_URL = "https://germomics.com/";
