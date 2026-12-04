@@ -11,7 +11,8 @@ name: system-model
 # refuse fails this run and reaches no pull request.
 #
 # When it changed, the run commits to one branch, system-model/refresh, opens a pull request
-# or updates the one already open, and dispatches CI and the map's browser checks on that branch.
+# or updates the one already open, and dispatches CI, the repo checks (devkit pr.yml runs every check on a branch
+# dispatch) and the map's browser checks on that branch.
 # Only a change that shows something new (a system, a system gone public, a repo link:
 # scripts/lib/model-exposure.mjs) is labeled `visual` and waits for Dustin's yes; any other change
 # is set to auto-merge on green (Dustin, 2026-12-04: model-only data needs no visual gate).
@@ -118,4 +119,5 @@ jobs:
             gh pr merge "$OPEN_NUMBER" --auto --squash
           fi
           gh workflow run ci.yml --ref "$BRANCH"
+          gh workflow run checks.yml --ref "$BRANCH"
           gh workflow run systems-map.yml --ref "$BRANCH"
