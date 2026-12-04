@@ -182,7 +182,11 @@ if (
   (await run("npm", ["run", "build:content"])).code !== 0 ||
   (
     await run("npm", ["run", "build:diagrams"], {
-      env: { PATH: process.env.PATH, HOME: process.env.HOME },
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        MERMAID_PUPPETEER_CONFIG: process.env.MERMAID_PUPPETEER_CONFIG,
+      },
     })
   ).code !== 0 ||
   (await run("npm", ["run", "build:content"])).code !== 0
