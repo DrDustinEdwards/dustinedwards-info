@@ -63,16 +63,17 @@ function refuse(why, remedy) {
  * failed on a dead socket (UND_ERR_SOCKET, ECONNRESET). With the loop free undici retires it after 4 s.
  *
  * @param {string} command @param {string[]} args
- * @param {{ capture?: boolean }} [options]
+ * @param {{ capture?: boolean, env?: NodeJS.ProcessEnv }} [options]
  * @returns {Promise<{ code: number, text: string }>}
  */
-function run(command, args, { capture = false } = {}) {
+function run(command, args, { capture = false, env = process.env } = {}) {
   return new Promise((resolve) => {
     /** @type {Buffer[]} */
     const out = [];
     let failure = "";
     const child = spawn(command, args, {
       cwd: root,
+      env,
       shell: process.platform === "win32",
       stdio: capture ? ["inherit", "pipe", "pipe"] : "inherit",
     });
@@ -173,12 +174,15 @@ for (const step of [
 announce("build:content, the local build product the sync reads");
 /*
  * build:content reads stack.json, a build product, and this job starts from a fresh checkout. D1's mermaid is drawn
- * as the deploy drew it, and the content built again with the drawings' sizes.
+ * as the deploy drew it, with none of this job's secrets in Chromium's environment, and the content built again with
+ * the drawings' sizes.
  */
 if (
   (await run("npm", ["run", "build:stack"])).code !== 0 ||
   (await run("npm", ["run", "build:content"])).code !== 0 ||
-  (await run("npm", ["run", "build:diagrams"])).code !== 0 ||
+  (await run("npm", ["run", "build:diagrams"], {
+    env: { PATH: process.env.PATH, HOME: process.env.HOME },
+  })).code !== 0 ||
   (await run("npm", ["run", "build:content"])).code !== 0
 ) {
   refuse("the content build failed", "NOTHING WAS SYNCED.");

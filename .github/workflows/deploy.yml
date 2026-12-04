@@ -109,7 +109,7 @@ jobs:
       rebuild: puppeteer
       # The config's redacted values, any new queue, the additive migrations, then the build from D1's content (a path
       # D1 has never held is seeded from the repository first). D1's mermaid is drawn here, so its pictures ship with
-      # the build; the second build:content reads their sizes. The sysctl lets Chromium keep its sandbox on Ubuntu 24.04
+      # the build; the second build:content reads their sizes. Chromium gets no secret in its environment. The sysctl lets Chromium keep its sandbox on Ubuntu 24.04
       # (browser.yml).
       pre-deploy: >-
         node scripts/apply-config-ids.mjs
@@ -120,7 +120,7 @@ jobs:
         && npm run build:stack
         && npm run build:content
         && sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
-        && npm run build:diagrams
+        && env -i PATH="$PATH" HOME="$HOME" npm run build:diagrams
         && npm run build:content
         && npm run build
     secrets:
