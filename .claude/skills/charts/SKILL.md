@@ -77,8 +77,9 @@ From `content/posts/charts-on-workers-fixture.md`:
 
 A diagram is mermaid source in the markdown, rendered to a pair of static SVG assets in
 `public/diagrams/` at build time under a key that is a hash of the source. The SVG is
-NOT in the rendered HTML (mermaid needs a real browser engine, which a Worker lacks), so
-**a new or edited diagram has no picture until someone runs `build:diagrams`.**
+NOT in the rendered HTML (mermaid needs a real browser engine, which a Worker lacks). The
+deploy runs `build:diagrams` on D1's content, so a diagram published through Carrel gets
+its picture at the next deploy.
 
 Three posts (`policy-in-the-api-not-the-mcp`, `mcp-server-on-workers-with-oauth`,
 `agent-write-access-to-a-live-site`) keep their `:::diagram` block, and
@@ -136,7 +137,5 @@ followed by caption markdown.
     npm run build:diagrams    # diagrams only: renders anything whose key has no asset yet
     npm run check:content     # validity, render determinism, every diagram asset exists
 
-Commit the markdown, and for a diagram the assets TOGETHER; `posts.json` is a gitignored
-build product. A diagram saved through the admin editor or the operator API has no asset
-until `build:diagrams` runs from a clone; `check:content` is red on purpose in that
-window. Do not hand-edit an SVG in `public/diagrams/`.
+Commit the markdown; `posts.json` is a gitignored build product. Do not hand-edit an
+SVG in `public/diagrams/`.
