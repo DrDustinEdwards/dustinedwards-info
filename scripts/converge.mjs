@@ -171,9 +171,14 @@ for (const step of [
 }
 
 announce("build:content, the local build product the sync reads");
-/* build:content reads stack.json, a build product, and this job starts from a fresh checkout. */
+/*
+ * build:content reads stack.json, a build product, and this job starts from a fresh checkout. D1's mermaid is drawn
+ * as the deploy drew it, and the content built again with the drawings' sizes.
+ */
 if (
   (await run("npm", ["run", "build:stack"])).code !== 0 ||
+  (await run("npm", ["run", "build:content"])).code !== 0 ||
+  (await run("npm", ["run", "build:diagrams"])).code !== 0 ||
   (await run("npm", ["run", "build:content"])).code !== 0
 ) {
   refuse("the content build failed", "NOTHING WAS SYNCED.");
