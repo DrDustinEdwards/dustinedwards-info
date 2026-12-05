@@ -12,6 +12,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { retryRead } from "./lib/retry.mjs";
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** @param {string} why @returns {never} */
@@ -57,17 +59,25 @@ if (!token || !account) refuse("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID m
 /** @type {Map<string, Array<Record<string, unknown>>>} */
 const bindings = new Map();
 for (const worker of new Set(FIELDS.flatMap((f) => (f.worker ? [f.worker] : [])))) {
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts/${worker}/settings`,
-    {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(30_000),
+  const read = await retryRead(
+    async () => {
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts/${worker}/settings`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(30_000),
+        },
+      );
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !Array.isArray(body?.result?.bindings))
+        throw new Error(`HTTP ${response.status}`);
+      return /** @type {Array<Record<string, unknown>>} */ (body.result.bindings);
     },
-  ).catch((error) => refuse(`the Cloudflare API could not be reached: ${errorMessage(error)}.`));
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok || !Array.isArray(body?.result?.bindings))
-    refuse(`the settings of ${worker} could not be read (HTTP ${response.status}).`);
-  bindings.set(worker, body.result.bindings);
+    { label: `the settings of ${worker}` },
+  ).catch((error) =>
+    refuse(`the settings of ${worker} could not be read: ${errorMessage(error)}.`),
+  );
+  bindings.set(worker, read);
 }
 
 /** @param {(typeof FIELDS)[number]} field @returns {string} */
