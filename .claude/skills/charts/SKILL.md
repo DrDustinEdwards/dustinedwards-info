@@ -29,14 +29,15 @@ by caption markdown.
     An optional caption, rendered as markdown.
     :::
 
-| Attribute | Required | Meaning                                                              |
-| --------- | -------- | -------------------------------------------------------------------- |
-| `type`    | yes      | `bar`, `line`, `dot` or `area`.                                      |
-| `x`       | yes      | The column for the x axis. Also becomes the x axis label.            |
-| `y`       | yes      | One column, or several comma separated for multi-series.             |
-| `alt`     | **yes**  | Prose describing what the chart shows, including the finding.        |
-| `title`   | no       | Rendered above the chart. Not a heading, so it stays out of the TOC. |
-| `labels`  | no       | Comma separated display names overriding the y column headers.       |
+| Attribute | Required | Meaning                                                               |
+| --------- | -------- | --------------------------------------------------------------------- |
+| `type`    | yes      | `bar`, `line`, `dot` or `area`.                                       |
+| `x`       | yes      | The column for the x axis. Also becomes the x axis label.             |
+| `y`       | yes      | One column, or several comma separated for multi-series.              |
+| `alt`     | **yes**  | Prose describing what the chart shows, including the finding.         |
+| `title`   | no       | Rendered above the chart. Not a heading, so it stays out of the TOC.  |
+| `labels`  | no       | Comma separated display names overriding the y column headers.        |
+| `src`     | no       | `/media/<key>.csv` from the media library, in place of the csv block. |
 
 CSV: first line is the header, one row per x value, every `y` cell a finite number;
 quote a field that contains a comma. `line`, `area` and `dot` read x as a number or a
@@ -137,5 +138,7 @@ followed by caption markdown.
     npm run build:diagrams    # diagrams only: renders anything whose key has no asset yet
     npm run check:content     # validity, render determinism, every diagram asset exists
 
-Commit the markdown; `posts.json` is a gitignored build product. Do not hand-edit an
+D1 holds the posts, so an edit to an existing post ships only when it is published
+through Carrel; a repository file is just the seed for a path D1 has never held
+(docs/PUBLISHING.md). `posts.json` is a gitignored build product. Do not hand-edit an
 SVG in `public/diagrams/`.
