@@ -25,8 +25,8 @@ to deploy. Every change lands by pull request; nothing is pushed to main.
    deploys that exact sha (jobs `site / deploy`, `site / live gate`, `Converge`, then
    the admin MCP's `mcp / deploy` and `mcp / live gate`). Watch that run (`gh run list
    --workflow deploy.yml`) and write the report below from its log. If Dustin has set
-   the `AUTO_DEPLOY` variable to `off`, dispatch it by hand:
-   `gh workflow run deploy.yml --ref main`.
+   the `AUTO_DEPLOY` variable to `off`, tell him the merge is waiting to deploy; he
+   runs `gh workflow run deploy.yml --ref main` or says to.
 6. Run `npm run verify-live` against the deploy.
 
 ## Running the long steps detached on this host
