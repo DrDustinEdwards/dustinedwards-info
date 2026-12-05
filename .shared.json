@@ -8,6 +8,9 @@
     "scripts/verify-mcp.mjs": "the admin MCP's live gate: devkit worker-deploy runs its verify-command in a fresh checkout with no install, so it may import only node: builtins (importing site-runtime's errorMessage rolled back every MCP deploy from #848)",
     "app/lib/markdown-twin.ts": "the post twin's own negotiation: prefersMarkdown goes through the site's prefersType (negotiate.mjs), which every negotiated route shares, and markdownResponse sends Vary: Accept only on the never-stored negotiated variant, so the stored .md twin stays one cache entry"
   },
+  "libraries": {
+    "hast-util-from-html": "scripts/check-alt-text.mjs reads the rendered pages as a browser's parser does; Prelum's own reader (htmlparser2) is private to its pipeline and not exported"
+  },
   "tokens": {
     "--text": "the site's own palette (app.css's theme blocks, checked by scripts/check-contrast.mjs) still names it, until the site's colors move into Capsomer's purple family and its site layer",
     "--scrim": "the site's own palette (app.css's theme blocks, checked by scripts/check-contrast.mjs) still names it, until the site's colors move into Capsomer's purple family and its site layer",

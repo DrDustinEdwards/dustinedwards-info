@@ -4,7 +4,7 @@
 
 import { capitalize } from "@drdustinedwards/site-helpers/text";
 
-import { foldText } from "../lib/cv/view.mjs";
+import { searchKey } from "../lib/cv/view.mjs";
 import { BASES } from "./bases.mjs";
 import { labelGaps } from "./gap-labels.mjs";
 import { hasItemPage, itemPath, kindPath } from "./registry/address.mjs";
@@ -79,13 +79,13 @@ export function kbTabs(entries, gaps) {
 export function baseEntries(entries, tab, q = "") {
   const base = BASES.find((b) => b.id === tab);
   if (!base) return [];
-  const needle = foldText(q);
+  const needle = searchKey(q);
   return entries
     .filter((e) => e.profile === base.profile)
     .filter(
-      (e) => needle === "" || foldText(`${e.title} ${e.description} ${e.slug}`).includes(needle),
+      (e) => needle === "" || searchKey(`${e.title} ${e.description} ${e.slug}`).includes(needle),
     )
-    .sort((a, b) => foldText(a.title).localeCompare(foldText(b.title), "en", { numeric: true }));
+    .sort((a, b) => searchKey(a.title).localeCompare(searchKey(b.title), "en", { numeric: true }));
 }
 
 /** Where an item is read: its own page, or its kind's table where the kind has no item pages. @param {KbItem} item */
@@ -101,7 +101,7 @@ function itemHref(item) {
 export function needsInfo(entries, items) {
   const profileName = Object.fromEntries(BASES.map((base) => [base.profile, base.singular]));
   const fromEntries = [...entries]
-    .sort((a, b) => foldText(a.title).localeCompare(foldText(b.title), "en", { numeric: true }))
+    .sort((a, b) => searchKey(a.title).localeCompare(searchKey(b.title), "en", { numeric: true }))
     .flatMap((e) =>
       labelGaps(e.gaps, e.profile).map((gap) => ({
         what: e.title,

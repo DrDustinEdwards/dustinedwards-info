@@ -7,7 +7,7 @@
  */
 
 import { gitBlobSha } from "../../lib/content/hashes.mjs";
-import { foldText } from "../../lib/cv/view.mjs";
+import { searchKey } from "../../lib/cv/view.mjs";
 import { REGISTRY_ID, isGap } from "../procedures/gap.mjs";
 import { KINDS, kindKeys } from "./kinds.mjs";
 import { parseFrontMatter, wideDashError } from "../../lib/content/front-matter.mjs";
@@ -184,7 +184,7 @@ export function registrySetErrors(items, kinds = KINDS) {
   /** @type {Map<string, string>} */
   const names = new Map();
   for (const { kind, id, name } of items) {
-    const key = `${kind}\u0000${foldText(name)}`;
+    const key = `${kind}\u0000${searchKey(name)}`;
     const other = names.get(key);
     if (other !== undefined)
       errors.push(`${kind}/${id} and ${kind}/${other} are both named "${name}"`);
@@ -208,7 +208,7 @@ export function sortRegistry(items, kinds = KINDS) {
   return [...items].sort(
     (a, b) =>
       (order.get(a.kind) ?? 0) - (order.get(b.kind) ?? 0) ||
-      foldText(a.name).localeCompare(foldText(b.name), "en", { numeric: true }),
+      searchKey(a.name).localeCompare(searchKey(b.name), "en", { numeric: true }),
   );
 }
 

@@ -5,7 +5,7 @@
 // the table (no sample, location beyond the county, personal data) can enter the repository or D1.
 
 import { gitBlobSha } from "../content/hashes.mjs";
-import { foldText } from "../cv/view.mjs";
+import { searchKey } from "../cv/view.mjs";
 import { phagesDbUrl } from "../phage-table.mjs";
 import { parseFrontMatter, wideDashError } from "../content/front-matter.mjs";
 
@@ -89,7 +89,7 @@ export function phageSlug(/** @type {string} */ name) {
 
 /** The page's own order: year, then name, folded so case and accents do not matter. @param {Phage} a @param {Phage} b */
 export const byYearThenName = (a, b) =>
-  a.year - b.year || foldText(a.name).localeCompare(foldText(b.name), "en", { numeric: true });
+  a.year - b.year || searchKey(a.name).localeCompare(searchKey(b.name), "en", { numeric: true });
 
 export function sortPhages(/** @type {Phage[]} */ phages) {
   return [...phages].sort(byYearThenName);
