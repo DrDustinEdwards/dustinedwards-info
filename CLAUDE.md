@@ -5,7 +5,7 @@ Dustin Edwards's personal site, https://dustinedwards.info: React Router 8 on Wo
 ## Rules for this repo
 
 - **Privacy.** The site stores no visitor data: no IP address, cookie, identifier or third-party tracker (Cloudflare Web Analytics is the one outside script); a logged search keeps only its query and date; traces stay off. Anything new it records is named on the privacy page.
-- **Production.** Never deploy, tag, release or run production DDL from a session, except a table drop Dustin approved on a card with row counts; a merge deploys. Back up and restore D1 only with d1-dump.
+- **Production.** Deploy, release, tag or change a live database only when Dustin tells you to; otherwise a merge deploys. Back up and restore D1 only with d1-dump.
 
 ## Commands
 
