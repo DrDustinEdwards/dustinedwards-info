@@ -174,10 +174,7 @@ export const searchDocs = sqliteTable(
     docUrl: text("doc_url").notNull(),
     anchor: text("anchor"),
     ordinal: integer("ordinal").notNull().default(0),
-    /**
-     * Visibility is carried on the record, not joined: a future `publish_at` must be evaluated per
-     * request, or a scheduled post would leak or stay hidden once its date passed.
-     */
+    /** Visibility is carried on the record, not joined. */
     status: text("status", { enum: ["draft", "published"] }).notNull(),
     publishAt: integer("publish_at"),
   },
@@ -272,11 +269,9 @@ export const zeroResultQueries = sqliteTable(
 export type MediaRef = typeof mediaRefs.$inferSelect;
 export type Webmention = typeof webmentions.$inferSelect;
 
-// Scheduled updates to live posts (drizzle/0033_scheduled_updates.sql, SCHEDULED_UPDATES_SQL) and site-api's store
-// (drizzle/0037, 0040, 0042, SITE_API_STORE_SQL): read and written only through the package's d1ScheduledUpdates and
+// site-api's store (drizzle/0037, 0040, 0042, SITE_API_STORE_SQL): read and written only through the package's
 // d1SiteApiStore (app/lib/carrel/). site-api's own mirrors, re-exported so drizzle-kit and the schema test see them.
 export {
-  scheduledUpdates,
   siteApiWrites,
   hookRetries,
   previewLinks,
@@ -287,8 +282,7 @@ export {
 } from "@dustinedwards/site-api/drizzle";
 
 // What Carrel's contract needs about posts that a post's file does not hold (drizzle/0038_carrel_posts.sql,
-// app/lib/carrel/post-state.server.ts): the trash, the redirects a rename leaves, and the first publishes that go live
-// by time. Times are UTC ISO text.
+// app/lib/carrel/post-state.server.ts): the trash and the redirects a rename leaves. Times are UTC ISO text.
 export const contentTrash = sqliteTable("content_trash", {
   contentId: text("content_id").primaryKey(),
   trashedAt: text("trashed_at").notNull(),
@@ -302,16 +296,6 @@ export const postRedirects = sqliteTable("post_redirects", {
     .notNull()
     .default(sql`(unixepoch())`),
 });
-
-export const scheduledPublishes = sqliteTable(
-  "scheduled_publishes",
-  {
-    contentId: text("content_id").primaryKey(),
-    publishAt: text("publish_at").notNull(),
-    changeId: text("change_id").notNull(),
-  },
-  (t) => [index("scheduled_publishes_due").on(t.publishAt)],
-);
 
 // The 404 counts (drizzle/0041_not_found.sql, site-runtime's NOT_FOUND_SQL), counted by site-runtime's not-found wrapper in workers/app.ts
 // and read by Carrel's 404 report (notFoundReport). site-runtime's own mirror, re-exported so the schema test sees its index.

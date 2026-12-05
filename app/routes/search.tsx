@@ -7,7 +7,6 @@ import { AskMount } from "~/components/ask-panel";
 import { SearchForm } from "~/components/search-form";
 import { ShellFooter } from "~/components/shell-footer";
 import { SiteHeader } from "~/components/site-header";
-import { nextScheduledPublishAt } from "~/db";
 import { getEnv, getExecutionContext } from "~/lib/context";
 import { prefersType } from "~/lib/negotiate.mjs";
 import { hasFilters } from "@drdustinedwards/site-helpers/search";
@@ -21,11 +20,11 @@ import {
   NO_STORE_CACHE_CONTROL,
   HTML_VARY_ACCEPT,
   cacheTags,
-  scheduledEdgeCacheControl,
   SHARED_CACHE_CONTROL,
   SITE,
   SITE_ORIGIN,
   pageMeta,
+  EDGE_CACHE_CONTROL,
 } from "~/lib/seo";
 import type { Route } from "./+types/search";
 
@@ -117,10 +116,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const params = readParams(url);
   const env = getEnv(context);
 
-  const [result, nextPublishAt] = await Promise.all([
-    search(env, { ...params, pageSize: PAGE_SIZE }),
-    nextScheduledPublishAt(env),
-  ]);
+  const result = await search(env, { ...params, pageSize: PAGE_SIZE });
 
   // Out of range goes to the last real page, as the blog's listings do.
   const pageCount = pageCountOf(result.total, result.pageSize);
@@ -143,7 +139,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   // The loader that renders classic results must never wait on the AI layer.
   return data(
     { params, result, suggestions, askAvailable: askAvailable(env) },
-    { headers: { [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(new Date(), nextPublishAt) } },
+    { headers: { [EDGE_CACHE_HEADER]: EDGE_CACHE_CONTROL } },
   );
 }
 

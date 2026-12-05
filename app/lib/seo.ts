@@ -220,11 +220,11 @@ export const HOURLY_CACHE_CONTROL = "public, max-age=3600";
 export const ROBOTS_DISALLOW = ["/admin", LAB_BENCH_PATH, "/search/ask"];
 
 // Short because the home page carries the latest Germomics episode, which no write purges.
-export const HOME_EDGE_FRESH_SECONDS = 600;
+const HOME_EDGE_FRESH_SECONDS = 600;
 
-/** The edge lifetime site-runtime's `publicPageHeaders` gives: a day fresh, a week stale, `until` capping the first. */
-const edgeCacheControl = (freshSeconds?: number, until: Date | null = null, now?: Date) =>
-  publicPageHeaders({ freshSeconds, until, now })[EDGE_CACHE_HEADER] as string;
+/** The edge lifetime site-runtime's `publicPageHeaders` gives: a day fresh, a week stale. */
+const edgeCacheControl = (freshSeconds?: number) =>
+  publicPageHeaders({ freshSeconds })[EDGE_CACHE_HEADER] as string;
 
 /** The Renderer stamps it on a shared response that names no edge lifetime of its own. */
 export const EDGE_CACHE_CONTROL = edgeCacheControl();
@@ -232,17 +232,8 @@ export const EDGE_CACHE_CONTROL = edgeCacheControl();
 /** Short because the colophon's site-health tile age is the health-snapshot job's liveness. */
 export const HEALTH_EDGE_CACHE_CONTROL = edgeCacheControl(600);
 
-/**
- * The edge policy for a page that lists posts. A scheduled post goes live with no write to purge on,
- * so the page expires when the next one does (no sooner than a minute); with nothing scheduled it is the plain policy.
- */
-export function scheduledEdgeCacheControl(
-  now: Date,
-  nextPublishAt: Date | null,
-  fresh?: number,
-): string {
-  return edgeCacheControl(fresh, nextPublishAt, now);
-}
+/** The home page's edge lifetime (HOME_EDGE_FRESH_SECONDS). */
+export const HOME_EDGE_CACHE_CONTROL = edgeCacheControl(HOME_EDGE_FRESH_SECONDS);
 
 // A misspelled tag is a purge that silently does nothing: `cache.purge` succeeds on an unmatched tag.
 export function cacheTags(slug?: string): string {

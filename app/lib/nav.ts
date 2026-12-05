@@ -10,7 +10,6 @@ import {
   researchMenu,
   softwareMenu,
   teachingMenu,
-  visiblePosts,
   writingMenu,
   type Menu,
   type NavItem,
@@ -40,12 +39,11 @@ const SERIES_PREFIX = "/writing/series/";
 const PAPER_PREFIX = "/research/publications/";
 
 /**
- * The "does this link have a page" test for a moment `now`, built once so the visible posts, tags and
- * series are not recomputed per link. Anything not a listed page, routed path, library with entries,
+ * The "does this link have a page" test, built once so the posts, tags and series are not recomputed per link. Anything not a listed page, routed path, library with entries,
  * visible post/tag/series, the newest paper or another site stays out of the panel.
  */
-function makeLive(now: number = Date.now()): (to: string) => boolean {
-  const posts = visiblePosts(now);
+function makeLive(): (to: string) => boolean {
+  const posts = NAV_DATA.posts;
   const postPaths = new Set(posts.map((post) => `${POST_PREFIX}${post.slug}`));
   const tags = new Set(posts.flatMap((post) => post.tags));
   const series = new Set(posts.flatMap((post) => (post.series ? [seriesSlug(post.series)] : [])));
@@ -71,9 +69,9 @@ function makeLive(now: number = Date.now()): (to: string) => boolean {
   };
 }
 
-/** One link, as of `now`. Builds the whole test each call, so a caller with many links uses `makeLive`. */
-export function isLive(to: string, now: number = Date.now()): boolean {
-  return makeLive(now)(to);
+/** One link. Builds the whole test each call, so a caller with many links uses `makeLive`. */
+export function isLive(to: string): boolean {
+  return makeLive()(to);
 }
 
 /**
@@ -111,12 +109,12 @@ export function menuLinks(menu: Menu): string[] {
 }
 
 /** The panels as written, before any link is taken out, for tests that bring a page into being. */
-export function menusAt(now: number = Date.now()) {
+export function menus() {
   return {
     research: researchMenu(),
     teaching: teachingMenu(),
     software: softwareMenu(),
-    writing: writingMenu(now),
+    writing: writingMenu(),
     about: aboutMenu(),
   } as const;
 }
@@ -131,16 +129,15 @@ const SECTIONS = [
 ] as const;
 
 /**
- * The header's five items with their live panels, as of `now`. Posts, newest paper and lab town are a
- * build-time snapshot (nav-data.generated.mjs); a post scheduled for later appears on the first
- * uncached render after its time.
+ * The header's five items with their live panels. Posts, newest paper and lab town are a build-time snapshot
+ * (nav-data.generated.mjs).
  */
-export function buildNav(now: number = Date.now()): readonly NavItem[] {
-  const menus = menusAt(now);
-  const live = makeLive(now);
+export function buildNav(): readonly NavItem[] {
+  const panels = menus();
+  const live = makeLive();
   const items: NavItem[] = [];
   for (const { id, to, label } of SECTIONS) {
-    const resolved = liveMenu(menus[id], live);
+    const resolved = liveMenu(panels[id], live);
     if (resolved) items.push({ to, label, menu: resolved });
   }
   return items;

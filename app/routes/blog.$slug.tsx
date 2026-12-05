@@ -17,7 +17,6 @@ import {
   getBlogPost,
   getBlogPostMarkdown,
   listSeriesParts,
-  nextScheduledPublishAt,
   publiclyVisibleSlugs,
 } from "~/db";
 import { WEBMENTION_URL, linkToWebmention } from "~/lib/webmention/advertise";
@@ -35,7 +34,6 @@ import {
   NO_STORE_CACHE_CONTROL,
   cacheTags,
   EDGE_CACHE_HEADER,
-  scheduledEdgeCacheControl,
   SHARED_CACHE_CONTROL,
   SITE,
   SITE_ORIGIN,
@@ -44,6 +42,7 @@ import {
   postSocial,
   siteHead,
   type Trail,
+  EDGE_CACHE_CONTROL,
 } from "~/lib/seo";
 import { PROSE_PRELOADS } from "~/lib/preloads";
 import type { Route } from "./+types/blog.$slug";
@@ -105,11 +104,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     [...view.post.related, ...view.post.backlinks].map((item) => item.slug),
   );
 
-  const [mentions, nextPublishAt] = await Promise.all([
-    approvedMentionsFor(getEnv(context), post.slug),
-    /* The previous and next links, the series parts and the related list can each name it once live. */
-    nextScheduledPublishAt(getEnv(context)),
-  ]);
+  const mentions = await approvedMentionsFor(getEnv(context), post.slug);
 
   return data(
     {
@@ -127,7 +122,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         Link: [linkToMarkdown(post.slug), linkToWebmention(), PROSE_PRELOADS.header].join(", "),
         /* Set in the loader: `HeadersArgs` carries no `params`, so the slug is not in scope there. */
         "Cache-Tag": cacheTags(post.slug),
-        [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(new Date(), nextPublishAt),
+        [EDGE_CACHE_HEADER]: EDGE_CACHE_CONTROL,
       },
     },
   );

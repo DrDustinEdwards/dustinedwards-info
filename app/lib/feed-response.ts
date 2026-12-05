@@ -1,4 +1,4 @@
-import { listBlogPostsFullText, listBlogPostsRendered, nextScheduledPublishAt } from "~/db";
+import { listBlogPostsFullText, listBlogPostsRendered } from "~/db";
 import { atomDocument, jsonFeedDocument, rssDocument } from "@drdustinedwards/site-helpers";
 import { feedResponse } from "@drdustinedwards/site-helpers/feeds";
 import {
@@ -7,7 +7,7 @@ import {
   SITE,
   SITE_ORIGIN,
   cacheTags,
-  scheduledEdgeCacheControl,
+  EDGE_CACHE_CONTROL,
 } from "~/lib/seo";
 import { seriesPath } from "~/lib/series-path.mjs";
 import { tagPath } from "~/lib/tag-path.mjs";
@@ -94,12 +94,10 @@ export async function scopedFeedResponse(env: Env, format: FeedFormat, scope: Fe
           });
   }
 
-  const nextPublishAt = await nextScheduledPublishAt(env);
-
   return feedResponse(format, body, {
     "cache-control": SHARED_CACHE_CONTROL,
     // Every scope lists posts only, so a posts purge (a save, a delete) must reach it.
     "cache-tag": cacheTags(),
-    [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(new Date(), nextPublishAt),
+    [EDGE_CACHE_HEADER]: EDGE_CACHE_CONTROL,
   });
 }

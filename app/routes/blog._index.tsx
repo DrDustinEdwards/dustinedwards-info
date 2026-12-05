@@ -9,7 +9,7 @@ import { PostRow } from "~/components/post-row";
 import { SearchForm } from "~/components/search-form";
 import { ShellFooter } from "~/components/shell-footer";
 import { SiteHeader } from "~/components/site-header";
-import { listBlogPosts, listBlogTags, listBlogYears, nextScheduledPublishAt } from "~/db";
+import { listBlogPosts, listBlogTags, listBlogYears } from "~/db";
 import { parsePage } from "capsomer/react/pagination";
 import { POSTS_PER_PAGE, listingFacts, splitFeatured } from "~/lib/blog-listing.mjs";
 import { tagPath } from "~/lib/tag-path.mjs";
@@ -20,8 +20,8 @@ import {
   cacheTags,
   EDGE_CACHE_HEADER,
   publicHtmlHeaders,
-  scheduledEdgeCacheControl,
   siteHead,
+  EDGE_CACHE_CONTROL,
 } from "~/lib/seo";
 import type { Route } from "./+types/blog._index";
 
@@ -43,12 +43,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const page = parsePage(url.searchParams.get("page"));
 
   return timedLoader(context, async (timings) => {
-    const [listing, tagList, yearList, nextPublishAt] = await timed(timings, "queries_all", () =>
+    const [listing, tagList, yearList] = await timed(timings, "queries_all", () =>
       Promise.all([
         listBlogPosts(env, { tag, year, page, perPage: POSTS_PER_PAGE, timings }),
         timed(timings, "d1_tag_list", () => listBlogTags(env)),
         timed(timings, "d1_year_list", () => listBlogYears(env)),
-        timed(timings, "d1_next_scheduled", () => nextScheduledPublishAt(env)),
       ]),
     );
 
@@ -84,7 +83,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
     /* The transport writes the header from this array after the handler returns, when it is complete. */
     return data(payload, {
-      headers: { [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(new Date(), nextPublishAt) },
+      headers: { [EDGE_CACHE_HEADER]: EDGE_CACHE_CONTROL },
     });
   });
 }

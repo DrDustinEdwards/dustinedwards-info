@@ -23,13 +23,10 @@ export const NON_DERIVED_TABLES = Object.freeze({
   members: "lab members and their titles (0030)",
   member_audit: "the audit trail of membership changes (0030)",
   member_terms: "lab term end dates (0030)",
-  scheduled_updates: "updates Carrel scheduled on live posts, waiting for their time (0033)",
   webmention_targets:
     "the pages each post last sent a webmention to, so a removed link is told too (0037)",
   content_trash: "the posts in Carrel's trash and since when (0038)",
   post_redirects: "the old addresses of renamed posts, each answered with a 301 (0038)",
-  scheduled_publishes:
-    "posts scheduled before they were ever live, for the cron to announce (0038)",
   gone_paths: "the addresses of deleted or trashed live posts, each answered 410 (0042)",
   page_404_daily:
     "missing-path counts per day, pruned after 90 days, converge toward nothing (0041)",

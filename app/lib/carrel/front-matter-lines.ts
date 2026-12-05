@@ -21,11 +21,9 @@ export function effectivePublishAt(raw: string): number {
   return Date.parse(frontKey(raw, "publish_at").trim() || `${frontKey(raw, "date")}T00:00:00.000Z`);
 }
 
-/** Draft, scheduled or published, from the file itself, which is the only authority on status. */
-export function statusOf(raw: string, now = Date.now()): ContentStatus {
-  if (readState(raw).draft) return "draft";
-  const at = frontKey(raw, "publish_at").trim();
-  return at && Date.parse(at) > now ? "scheduled" : "published";
+/** Draft or published, from the file itself, which is the only authority on status. Carrel holds a scheduled post. */
+export function statusOf(raw: string): ContentStatus {
+  return readState(raw).draft ? "draft" : "published";
 }
 
 /** The source with its front matter edited; a source with none is refused, since its status cannot be set. */

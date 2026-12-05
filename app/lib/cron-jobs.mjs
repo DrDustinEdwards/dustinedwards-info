@@ -9,7 +9,7 @@
 export const HEALTH_SNAPSHOT_EVERY_MINUTES = 15;
 
 export const CRON_JOBS = Object.freeze([
-  Object.freeze({ name: "carrel-schedules", everyMinutes: 1, timeoutMs: 2 * 60_000 }),
+  Object.freeze({ name: "site-api-maintenance", everyMinutes: 1, timeoutMs: 2 * 60_000 }),
   Object.freeze({ name: "ask-index", everyMinutes: 1, timeoutMs: 60_000 }),
   Object.freeze({ name: "backup", everyMinutes: 1440, timeoutMs: 10 * 60_000 }),
   Object.freeze({ name: "media-backup", everyMinutes: 1440, timeoutMs: 10 * 60_000 }),

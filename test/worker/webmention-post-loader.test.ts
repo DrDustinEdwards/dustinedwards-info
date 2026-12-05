@@ -114,15 +114,6 @@ describe("the post loader carries approved mentions and advertises the endpoint"
     expect(row?.status).toBe("approved");
   });
 
-  it("A SCHEDULED POST'S mentions are refused too, on the same predicate", async () => {
-    /* A predicate that only checked status would pass this case while leaking it. */
-    const future = Math.floor((Date.now() + 90 * 24 * 60 * 60 * 1000) / 1000);
-    await seedPost("a-scheduled-post", { publishAt: future });
-    await seedApproved("https://elsewhere.example/on-a-schedule", { slug: "a-scheduled-post" });
-
-    await expect(approvedMentionsFor(env as never, "a-scheduled-post")).resolves.toEqual([]);
-  });
-
   it("ADVERTISES the endpoint in the Link header, beside the markdown twin", async () => {
     const result = await loadPost(POST_SLUG);
     const link = result.init?.headers

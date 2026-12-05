@@ -1,12 +1,7 @@
-import { listBlogPostsFullText, nextScheduledPublishAt } from "~/db";
+import { listBlogPostsFullText } from "~/db";
 import { getEnv } from "~/lib/context";
 import { canonicalLink } from "~/lib/markdown-twin";
-import {
-  EDGE_CACHE_HEADER,
-  SHARED_CACHE_CONTROL,
-  cacheTags,
-  scheduledEdgeCacheControl,
-} from "~/lib/seo";
+import { EDGE_CACHE_HEADER, SHARED_CACHE_CONTROL, cacheTags, EDGE_CACHE_CONTROL } from "~/lib/seo";
 import type { Route } from "./+types/llms-full[.txt]";
 
 /**
@@ -15,10 +10,7 @@ import type { Route } from "./+types/llms-full[.txt]";
  */
 export async function loader({ context }: Route.LoaderArgs) {
   const env = getEnv(context);
-  const [posts, nextPublishAt] = await Promise.all([
-    listBlogPostsFullText(env, { indexedOnly: true }),
-    nextScheduledPublishAt(env),
-  ]);
+  const posts = await listBlogPostsFullText(env, { indexedOnly: true });
 
   const sections = posts.map((post) =>
     [
@@ -55,7 +47,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       "cache-control": SHARED_CACHE_CONTROL,
       // Lists posts only, so a posts purge (a save, a delete) must reach it.
       "cache-tag": cacheTags(),
-      [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(new Date(), nextPublishAt),
+      [EDGE_CACHE_HEADER]: EDGE_CACHE_CONTROL,
     },
   });
 }

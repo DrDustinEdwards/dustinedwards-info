@@ -73,7 +73,6 @@ export function publicationHandler(env: PublicationEnv): ContentKindHandler {
           title: row.title,
           status,
           path: status === "draft" ? null : paperPath(row.slug),
-          publishAt: null,
           publishedAt: status === "published" ? timestampOf(record.publishedDate) : null,
           updatedAt: row.syncedAt ? row.syncedAt.toISOString() : null,
         };
@@ -94,7 +93,6 @@ export function publicationHandler(env: PublicationEnv): ContentKindHandler {
         title: typeof data.title === "string" ? data.title : slug,
         status: draft ? "draft" : "published",
         path: draft ? null : paperPath(slug),
-        publishAt: null,
         publishedAt: draft
           ? null
           : timestampOf(typeof data.publishedDate === "string" ? data.publishedDate : null),

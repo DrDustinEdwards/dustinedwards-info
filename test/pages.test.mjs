@@ -84,7 +84,7 @@ await test("links: a link that provably goes nowhere is refused, and an address 
   );
   assert.equal(errors.length, 3, errors.join("\n"));
   assert.ok(errors.some((e) => e.includes("/research/nothing-here")));
-  assert.ok(errors.some((e) => e.includes("draft or scheduled post")));
+  assert.ok(errors.some((e) => e.includes("goes to a draft post")));
   assert.ok(errors.some((e) => e.includes("#Nope")));
 });
 

@@ -1,7 +1,5 @@
 // Corpus-wide passes, run over every post at once in both writers: related posts and backlinks.
 
-import { isPubliclyVisible } from "@drdustinedwards/site-helpers/search";
-import { statusForDraft } from "../search/visibility.mjs";
 
 const RELATED_LIMIT = 3;
 
@@ -17,23 +15,18 @@ function newestThenSlug(a, b) {
 
 /**
  * Must run over the whole corpus in both writers: relatedness is a property of the set.
- * isPubliclyVisible, not !draft, because a scheduled post is not a draft. blog.$slug.tsx filters
+ * Drafts are left out. blog.$slug.tsx filters
  * again because a listed post can be unpublished after this list is stored.
  *
  * @param {any[]} posts
  */
 export function withRelated(posts) {
-  const now = Date.now();
   return posts.map((post) => {
     const tags = new Set(post.tags);
     const scored = posts
       .filter(
         (other) =>
-          other.slug !== post.slug &&
-          isPubliclyVisible(
-            { status: statusForDraft(other.draft), publishAt: other.publishAt },
-            now,
-          ),
+          other.slug !== post.slug && other.draft !== true,
       )
       .map((other) => ({
         slug: other.slug,
@@ -80,20 +73,12 @@ function outgoingPostLinks(html) {
  * @param {any[]} posts
  */
 export function withBacklinks(posts) {
-  const now = Date.now();
   const isPost = new Set(posts.map((post) => post.slug));
   /** @type {Map<string, Array<{ slug: string, title: string, publishAt: string }>>} */
   const incoming = new Map();
 
   for (const post of posts) {
-    if (
-      !isPubliclyVisible(
-        { status: statusForDraft(post.draft), publishAt: post.publishAt },
-        now,
-      )
-    ) {
-      continue;
-    }
+    if (post.draft === true) continue;
     for (const target of outgoingPostLinks(post.html ?? "")) {
       // A post linking to itself is a table of contents, not a backlink.
       if (target === post.slug || !isPost.has(target)) continue;

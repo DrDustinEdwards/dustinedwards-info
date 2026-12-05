@@ -167,8 +167,8 @@ export function checkAskRoute() {
   /*
    * Drafts must never reach the AI index: Ask cannot filter at query time, so the corpus query AI Search runs excludes
    * them. Its visibility is the shared SQL rule (visibilityClause, whose equivalence to publiclyVisible
-   * test/visibility-invariants.test.mjs proves) with the database's clock, since the query binds nothing;
-   * test/worker/visibility.test.ts runs it on a database holding a draft and a scheduled post.
+   * test/visibility-invariants.test.mjs proves), which binds nothing; test/worker/visibility.test.ts runs it on a
+   * database holding a draft.
    */
   {
     const searchRaw = readFileSync(join(root, "app/lib/search/search.server.ts"), "utf8");
@@ -180,10 +180,8 @@ export function checkAskRoute() {
 
     eq("ask index: ASK_INDEX_QUERY was found in search.server.ts", query.length > 200, true);
     eq(
-      "ask index: its posts are type 'post' with the shared visibility rule on the database's clock",
-      /WHERE type = 'post' AND `\s*\+\s*visibilityClause\(\s*NO_ALIAS\s*,\s*"unixepoch\(\)"\s*\)/.test(
-        query,
-      ),
+      "ask index: its posts are type 'post' with the shared visibility rule",
+      /WHERE type = 'post' AND `\s*\+\s*visibilityClause\(\s*NO_ALIAS\s*\)/.test(query),
       true,
     );
     eq(

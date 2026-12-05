@@ -27,26 +27,6 @@ export async function publiclyVisibleSlugs(env: Env, slugs: string[]): Promise<S
 }
 
 /**
- * The earliest publish_at still ahead on a published post, or null. Nothing purges when one passes,
- * so the pages that list posts cap their edge lifetime at it.
- */
-export async function nextScheduledPublishAt(env: Env): Promise<Date | null> {
-  const [row] = await getDb(env)
-    .select({ publishAt: posts.publishAt })
-    .from(posts)
-    .where(
-      and(
-        eq(posts.kind, "post"),
-        eq(posts.status, PUBLISHED_STATUS),
-        gt(posts.publishAt, new Date()),
-      ),
-    )
-    .orderBy(asc(posts.publishAt))
-    .limit(1);
-  return row?.publishAt ?? null;
-}
-
-/**
  * The listing order, newest first: publish instant, then a series together with its latest part first, then
  * the later row. app/lib/post-order.mjs states the rule and applies it to the header's build-time list; this is
  * the same rule in SQL, so the /writing listing, the home page, the feeds and the header cannot disagree.

@@ -14,24 +14,21 @@ import {
 } from "../scripts/lib/nav-data.mjs";
 import { NAV_DATA } from "../app/lib/nav-data.generated.mjs";
 import { newestFirst } from "../app/lib/post-order.mjs";
-import { buildNav, isLive, liveMenu, menuLinks, menusAt } from "../app/lib/nav.ts";
-import { visiblePosts } from "../app/lib/nav-menus.ts";
+import { buildNav, isLive, liveMenu, menuLinks, menus as menusOf } from "../app/lib/nav.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const NOW = Date.parse("2026-10-11T12:00:00Z");
-
-/** The panels as the header renders them at NOW, by section id. */
-const panels = () => Object.fromEntries(buildNav(NOW).map((item) => [item.menu.id, item.menu]));
+/** The panels as the header renders them, by section id. */
+const panels = () => Object.fromEntries(buildNav().map((item) => [item.menu.id, item.menu]));
 
 await test("a link whose page is not written stays out, with the tile, row or spotlight it empties, and returns once the page exists", () => {
-  const menus = menusAt(NOW);
+  const menus = menusOf();
   const unwritten = new Set([
     "/teaching/virus-isolation",
     "/teaching/study-skills",
     "/contact",
     "/teaching#join-the-lab",
   ]);
-  const before = liveMenu(menus.teaching, (to) => isLive(to, NOW) && !unwritten.has(to));
+  const before = liveMenu(menus.teaching, (to) => isLive(to) && !unwritten.has(to));
   assert.ok(before);
   const gone = menuLinks(before);
   for (const to of unwritten) assert.ok(!gone.includes(to), `${to} is still in the Teaching panel`);
@@ -46,7 +43,7 @@ await test("a link whose page is not written stays out, with the tile, row or sp
     before.rows.map((row) => row.title),
     ["Study help"],
   );
-  const after = liveMenu(menus.teaching, (to) => isLive(to, NOW));
+  const after = liveMenu(menus.teaching, (to) => isLive(to));
   assert.ok(after);
   for (const to of unwritten)
     assert.ok(menuLinks(after).includes(to), `${to} is missing once it is live`);
@@ -60,19 +57,7 @@ await test("an anchor is live only when its heading is listed, never on its page
   assert.equal(isLive("/research/publications#2024"), false);
 });
 
-await test("a post scheduled for later is left out until its time, as the listings leave it out", () => {
-  const newest = NAV_DATA.posts[0];
-  const before = Date.parse(newest.publishAt) - 1000;
-  assert.ok(!visiblePosts(before).some((p) => p.slug === newest.slug));
-  assert.ok(visiblePosts(Date.parse(newest.publishAt)).some((p) => p.slug === newest.slug));
-  const early = buildNav(before).find((item) => item.menu.id === "writing");
-  assert.ok(early);
-  assert.ok(!menuLinks(early.menu).includes(`/writing/${newest.slug}`));
-  assert.equal(isLive(`/writing/${newest.slug}`, before), false);
-  assert.equal(isLive(`/writing/${newest.slug}`, before + 2000), true);
-});
-
-await test("a draft is never in the nav data even when it is the newest file, and a scheduled post keeps its instant", () => {
+await test("a draft is never in the nav data even when it is the newest file, and a post's publish_at is its instant", () => {
   const dir = mkdtempSync(join(tmpdir(), "nav-posts-"));
   try {
     const post = (slug, extra) =>
@@ -82,10 +67,10 @@ await test("a draft is never in the nav data even when it is the newest file, an
       );
     post("a-draft", "draft: true");
     post("a-live", "draft: false\nfirst_published: 2029-12-31");
-    post("a-scheduled", "draft: false\npublish_at: 2030-06-01T09:00:00Z");
+    post("a-timed", "draft: false\npublish_at: 2030-06-01T09:00:00Z");
     const posts = readPosts(dir);
-    assert.deepEqual(posts.map((p) => p.slug).sort(), ["a-live", "a-scheduled"]);
-    assert.equal(posts[0].slug, "a-scheduled", "the later instant leads");
+    assert.deepEqual(posts.map((p) => p.slug).sort(), ["a-live", "a-timed"]);
+    assert.equal(posts[0].slug, "a-timed", "the later instant leads");
     assert.equal(posts[0].publishAt, "2030-06-01T09:00:00.000Z");
     assert.equal(posts[1].firstLine, "First line of a-live.");
   } finally {

@@ -121,8 +121,8 @@ export function replayCachedAnswer(cached: { answer: string; chunks: unknown[] }
  * The index. The instance's data source is this site's D1 (ASK_INDEX_QUERY in search.server.ts), so AI Search
  * reads the corpus itself on every sync: new rows indexed, changed rows re-indexed, a row the query no longer
  * returns removed once the whole result has been read. Nothing is uploaded or pruned here. A sync runs when a
- * post or paper is published or withdrawn, when a scheduled post goes live (askIndexTick), on every deploy
- * (sync_ask), and daily on the instance's own schedule as a safety net.
+ * post or paper is published or withdrawn, when the corpus's row count moves with no sync asked for (askIndexTick),
+ * on every deploy (sync_ask), and daily on the instance's own schedule as a safety net.
  *
  * The instance was created once through the API (type "d1", this database, token_id the account's AI Search
  * service token, whose Index Engine permission holds D1 Read; content_only; sync_interval 86400; hybrid search
@@ -213,7 +213,7 @@ export async function askSyncAfterWrite(env: Env, why: string) {
 /**
  * The cron's minute: when the sync this site last asked for has ended, the cached answers are dropped (they were
  * written against the index before it) and a sync asked for during it is asked for again; and a change in how many
- * rows the corpus has (a scheduled post going live) asks for one.
+ * rows the corpus has that no write asked a sync for asks for one.
  */
 export async function askIndexTick(env: Env): Promise<string> {
   if (!askAvailable(env)) return "AI_SEARCH is not bound";
@@ -235,7 +235,7 @@ export async function askIndexTick(env: Env): Promise<string> {
       }
     }
   }
-  // What would change the corpus with no write: a scheduled post or section going live.
+  // A change to the corpus that no write announced.
   const mark = String(await askIndexExpected(env));
   if ((await env.APP_KV.get(MARK_KEY)) !== mark) {
     const asked = await startAskSync(env, "the visible corpus changed");

@@ -1,5 +1,6 @@
-/* A SCHEDULED post is not a draft, so `!draft` alone admits it. The list is stored at write
- * time; `blog.$slug.tsx` re-checks it at read time, which `check:browser` covers. */
+/* A related list holds only published posts. Carrel holds a scheduled post until its time, so a post's date
+ * decides nothing here. The list is stored at write time; `blog.$slug.tsx` re-checks it at read time, which
+ * `check:browser` covers. */
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +9,6 @@ import { withRelated } from "../app/lib/content/pipeline.mjs";
 
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 const past = new Date(Date.now() - YEAR).toISOString();
-const future = new Date(Date.now() + YEAR).toISOString();
 
 /** @param {object} over */
 const post = (over) => ({
@@ -24,7 +24,6 @@ const CORPUS = [
   post({ slug: "live-one", title: "Live one" }),
   post({ slug: "live-two", title: "Live two" }),
   post({ slug: "a-draft", title: "A draft", draft: true }),
-  post({ slug: "scheduled", title: "Scheduled for next year", publishAt: future }),
 ];
 
 const relatedFor = (slug) => {
@@ -38,14 +37,6 @@ await test("CONTROL: a published post DOES get its published neighbor", () => {
 
 await test("a draft is absent from a related list", () => {
   assert.ok(!relatedFor("live-one").includes("a-draft"));
-});
-
-await test("A SCHEDULED POST IS ABSENT, which is the defect", () => {
-  const related = relatedFor("live-one");
-  assert.ok(
-    !related.includes("scheduled"),
-    `a post with publish_at in the future appeared in a public related list: ${related.join(", ")}`,
-  );
 });
 
 await test("a post that becomes visible in the past IS included", () => {

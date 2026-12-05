@@ -88,7 +88,6 @@ export function cvHandler(
         title: titleOf(row.slug),
         status: "published",
         path: CV_PAGE.path,
-        publishAt: null,
         publishedAt: null,
         updatedAt: row.syncedAt.toISOString(),
       }));
@@ -109,7 +108,6 @@ export function cvHandler(
         title: titleOf(slug),
         status: "published",
         path: CV_PAGE.path,
-        publishAt: null,
         publishedAt: null,
         updatedAt: row ? new Date(row.synced_at * 1000).toISOString() : null,
         format: "markdown",

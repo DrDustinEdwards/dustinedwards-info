@@ -1,10 +1,9 @@
 // What Carrel's v0.17.0 contract needs about a post that its file does not hold (drizzle/0038_carrel_posts.sql): the
-// trash, the redirects a rename leaves behind, and the first publishes that go live by time. A post's version stays the
-// blob sha of its file (site-adapter.server.ts), so trashing a draft or restoring one does not move it; a trash of a
-// live post writes the file as a draft first, which does. The same departure scheduled updates make
-// (schedules-adapter.server.ts), recorded here.
+// trash and the redirects a rename leaves behind. A post's version stays the blob sha of its file
+// (site-adapter.server.ts), so trashing a draft or restoring one does not move it; a trash of a live post writes the
+// file as a draft first, which does.
 
-import { utc } from "@dustinedwards/site-api/schedules";
+import { utc } from "@dustinedwards/site-api";
 
 type DbEnv = Pick<Env, "DB">;
 
@@ -44,7 +43,7 @@ export async function redirectFor(env: DbEnv, slug: string): Promise<string | nu
 }
 
 /**
- * Moves a post's file, its every revision and its waiting state from one slug to the other, and, when it was ever
+ * Moves a post's file, its every revision and its trash row from one slug to the other, and, when it was ever
  * public, leaves the old slug redirecting (an earlier rename's redirect is repointed, so there is never a chain). One
  * batch: the guard rows fail their CHECK, and nothing moves, if the old file is no longer `sha` or the new path is taken.
  */
@@ -78,12 +77,6 @@ export async function movePost(
       .prepare(`UPDATE source_revisions SET path = ?2 WHERE path = ?1`)
       .bind(move.fromPath, move.toPath),
     db
-      .prepare(`UPDATE scheduled_updates SET content_id = ?2 WHERE content_id = ?1`)
-      .bind(move.from, move.to),
-    db
-      .prepare(`UPDATE scheduled_publishes SET content_id = ?2 WHERE content_id = ?1`)
-      .bind(move.from, move.to),
-    db
       .prepare(`UPDATE content_trash SET content_id = ?2 WHERE content_id = ?1`)
       .bind(move.from, move.to),
     // The new slug is a page of its own, so it redirects nowhere.
@@ -110,39 +103,4 @@ export async function movePost(
     throw error;
   }
   return true;
-}
-
-/** A post scheduled before it was ever live: the cron lists it as due at `publishAt` (schedules-adapter.server.ts). */
-export function putScheduledPublish(env: DbEnv, id: string, publishAt: string, changeId: string) {
-  return env.DB.prepare(
-    `INSERT INTO scheduled_publishes (content_id, publish_at, change_id) VALUES (?1, ?2, ?3)
-     ON CONFLICT (content_id) DO UPDATE SET publish_at = excluded.publish_at, change_id = excluded.change_id`,
-  ).bind(id, utc(publishAt), changeId);
-}
-
-export function dropScheduledPublish(env: DbEnv, id: string) {
-  return env.DB.prepare(`DELETE FROM scheduled_publishes WHERE content_id = ?1`).bind(id);
-}
-
-export async function scheduledPublishOf(env: DbEnv, id: string) {
-  return env.DB.prepare(
-    `SELECT publish_at, change_id FROM scheduled_publishes WHERE content_id = ?1`,
-  )
-    .bind(id)
-    .first<{ publish_at: string; change_id: string }>();
-}
-
-export async function dueScheduledPublishes(env: DbEnv, now: Date, limit: number) {
-  const { results } = await env.DB.prepare(
-    `SELECT content_id, publish_at, change_id FROM scheduled_publishes WHERE publish_at <= ?1
-     ORDER BY publish_at, content_id LIMIT ?2`,
-  )
-    .bind(utc(now), limit)
-    .all<{ content_id: string; publish_at: string; change_id: string }>();
-  return results.map((row) => ({
-    id: row.content_id,
-    kind: "publish" as const,
-    publishAt: row.publish_at,
-    changeId: row.change_id,
-  }));
 }

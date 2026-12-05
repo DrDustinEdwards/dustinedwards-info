@@ -81,7 +81,6 @@ export function documentHandler(env: DocumentEnv): ContentKindHandler {
         title: TITLE,
         status: "published",
         path: PUBLIC_PATH,
-        publishAt: null,
         publishedAt: null,
         // The settings row carries no timestamp, and the file's last change is the revision list.
         updatedAt: null,
@@ -99,7 +98,6 @@ export function documentHandler(env: DocumentEnv): ContentKindHandler {
         title: TITLE,
         status: "published",
         path: PUBLIC_PATH,
-        publishAt: null,
         publishedAt: null,
         updatedAt: null,
         format: "markdown",

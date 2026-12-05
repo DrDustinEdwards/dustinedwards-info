@@ -151,8 +151,8 @@ const site = defineSite<Env>({
 /** The cacheable entrypoint; the gateway has cache disabled. */
 export class Renderer extends siteRenderer(WorkerEntrypoint<Env>, site) {
   /**
-   * site-runtime's purge RPC, which purgeAfterWrite calls after a Carrel write and schedulePurgeHook after a schedule
-   * (app/lib/carrel/site-api.server.ts): the cron's entrypoint cannot reach this one's cache. Every page that shows a
+   * site-runtime's purge RPC, which purgeAfterWrite calls after a Carrel write (app/lib/carrel/site-api.server.ts) and
+   * cache-purge.server.ts after the site's own saves. Every page that shows a
    * post carries `posts` (cacheTags). A failure is kept in KV until a purge succeeds, where /health's cache-purge
    * check reads it.
    */

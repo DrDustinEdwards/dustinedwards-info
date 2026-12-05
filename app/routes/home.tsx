@@ -5,7 +5,7 @@ import { Link, data } from "react-router";
 import { ShellFooter } from "~/components/shell-footer";
 import { HomeIntro } from "~/components/home-intro";
 import { SiteHeader } from "~/components/site-header";
-import { listHomeStartHere, nextScheduledPublishAt } from "~/db";
+import { listHomeStartHere } from "~/db";
 import { getEnv } from "~/lib/context";
 import { HOME_PRELOADS } from "~/lib/preloads";
 import { formatDate } from "capsomer/behavior/time";
@@ -14,9 +14,8 @@ import { getTimings } from "@dustinedwards/site-runtime/context";
 import {
   cacheTags,
   EDGE_CACHE_HEADER,
-  HOME_EDGE_FRESH_SECONDS,
+  HOME_EDGE_CACHE_CONTROL,
   publicHtmlHeaders,
-  scheduledEdgeCacheControl,
   personNode,
   SITE,
   SITE_ORIGIN,
@@ -83,10 +82,9 @@ export async function loader({ context }: Route.LoaderArgs) {
   const env = getEnv(context);
   const timings = getTimings(context);
 
-  const [start, podcast, nextPublishAt, papers, cohorts] = await Promise.all([
+  const [start, podcast, papers, cohorts] = await Promise.all([
     timed(timings, "home_posts", () => listHomeStartHere(env, { timings })),
     timed(timings, "home_podcast", () => homePodcastEpisode(context)),
-    timed(timings, "home_next_scheduled", () => nextScheduledPublishAt(env)),
     timed(timings, "home_papers", () => listPublishedPublicationSummaries(env)),
     timed(timings, "home_roster", () => rosterFactsFromDb(env)),
   ]);
@@ -107,11 +105,7 @@ export async function loader({ context }: Route.LoaderArgs) {
     },
     {
       headers: {
-        [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(
-          new Date(),
-          nextPublishAt,
-          HOME_EDGE_FRESH_SECONDS,
-        ),
+        [EDGE_CACHE_HEADER]: HOME_EDGE_CACHE_CONTROL,
       },
     },
   );
