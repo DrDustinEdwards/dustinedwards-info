@@ -22,18 +22,16 @@ export type SiteJob = CronJob & { due: (at: Date) => boolean };
  */
 export function siteJobs(env: Env, ctx: ExecutionContext, at: Date): SiteJob[] {
   return [
+    // site-api's upkeep: its store pruned, the trash emptied, failed hooks tried again.
     {
-      ...cronJob("carrel-schedules"),
+      ...cronJob("site-api-maintenance"),
       due: () => true,
       run: async () => {
-        const { runCarrelSchedules } = await import("~/lib/carrel/site-api.server");
-        const run = await runCarrelSchedules(env, ctx, at);
-        if (run.failed > 0)
-          throw new Error(`${run.failed} schedule(s) failed; the next firing retries them`);
-        return run;
+        const { runCarrelMaintenance } = await import("~/lib/carrel/site-api.server");
+        return runCarrelMaintenance(env, ctx);
       },
     },
-    // The Ask index's sync bookkeeping: cached answers dropped when a sync ends, a scheduled post going live.
+    // The Ask index's sync bookkeeping: cached answers dropped when a sync ends.
     {
       ...cronJob("ask-index"),
       due: () => true,

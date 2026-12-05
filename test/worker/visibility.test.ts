@@ -45,12 +45,8 @@ const DRAFT = {
   title: "Unlisted Quokka Manuscript",
   term: "quokkadraftterm",
 };
-const SCHEDULED = {
-  slug: "crawl-scheduled-narwhal",
-  title: "Embargoed Narwhal Dispatch",
-  term: "narwhalfutureterm",
-};
-const HIDDEN = [DRAFT, SCHEDULED];
+/* Carrel holds a scheduled post until its time, so the site holds no hidden post but a draft. */
+const HIDDEN = [DRAFT];
 
 /** Newest first, with the term repeated more in older posts so relevance and date disagree. */
 const SORTED = Array.from({ length: 6 }, (_, i) => ({
@@ -171,17 +167,6 @@ beforeAll(async () => {
     }),
   );
   await write(
-    SCHEDULED.slug,
-    post(SCHEDULED.slug, {
-      title: SCHEDULED.title,
-      date: "2099-01-01",
-      draft: false,
-      tags: `[${TAG}]`,
-      series: [SERIES, 3],
-      body: linkingBody(SCHEDULED.term),
-    }),
-  );
-  await write(
     LIVE.slug,
     post(LIVE.slug, {
       title: LIVE.title,
@@ -202,7 +187,7 @@ beforeAll(async () => {
   /* Nine full renders, and the layer's case budget does not cover hooks. */
 }, 120_000);
 
-describe("the draft and the scheduled post are on no public surface", () => {
+describe("a draft is on no public surface", () => {
   const tagParam = tagPath(TAG).split("/").pop() as string;
   const seriesParam = seriesPath(SERIES).split("/").pop() as string;
 
@@ -245,7 +230,7 @@ describe("the draft and the scheduled post are on no public surface", () => {
     expectNoHidden((await read(llmsLoader as Loader, "/llms.txt")).text, "llms.txt");
   });
 
-  it("the post page, its related posts, backlinks and series parts omit both", async () => {
+  it("the post page, its related posts, backlinks and series parts omit it", async () => {
     const page = await read(postLoader as Loader, `/writing/${LIVE.slug}`, { slug: LIVE.slug });
     expect(page.status).toBe(200);
     expect(page.text).toContain(LIVE.title);
@@ -257,7 +242,7 @@ describe("the draft and the scheduled post are on no public surface", () => {
     expectNoHidden(twin.text, "the live markdown twin");
   });
 
-  it("the hidden posts' own URLs and markdown twins are 404", async () => {
+  it("the draft's own URL and markdown twin are 404", async () => {
     for (const hidden of HIDDEN) {
       const page = await read(postLoader as Loader, `/writing/${hidden.slug}`, {
         slug: hidden.slug,

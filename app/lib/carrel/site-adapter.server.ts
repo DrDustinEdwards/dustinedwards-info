@@ -17,7 +17,6 @@ import {
 import type { ContentStatus, ContentSummary, WriteResult } from "@dustinedwards/site-api";
 import { postFieldsOf, SEARCH_FIELDS } from "@dustinedwards/site-api/frontmatter";
 import { splitSource } from "@drdustinedwards/site-helpers/frontmatter";
-import { d1ScheduledUpdates } from "@dustinedwards/site-api/schedules";
 import { notFoundReport } from "@dustinedwards/site-runtime/not-found";
 import { getTableColumns } from "drizzle-orm";
 import type { RouterContextProvider } from "react-router";
@@ -26,7 +25,6 @@ import { listAllPostsForAdmin, previewBlogPost, type PostRow } from "~/db";
 import { posts } from "~/db/schema";
 import { carrelMediaAdapter } from "~/lib/carrel/media-adapter.server";
 import { carrelMentionsAdapter } from "~/lib/carrel/mentions-adapter.server";
-import { postSchedules } from "~/lib/carrel/schedules-adapter.server";
 import { postPath, SLUG_MAX_LENGTH, SLUG_PATTERN } from "~/lib/content/slug.mjs";
 import { postPreviewContext } from "~/lib/context";
 import { contentRegistry, type ContentKindHandler } from "~/lib/carrel/content-kinds.server";
@@ -42,10 +40,8 @@ import {
   withSlug,
 } from "~/lib/carrel/front-matter-lines";
 import {
-  dropScheduledPublish,
   dropTrash,
   movePost,
-  putScheduledPublish,
   putTrash,
   trashedAt,
   trashedAtOf,
@@ -165,18 +161,6 @@ export function carrelSiteAdapter(options: {
     }
   }
 
-  /**
-   * A publish, an unpublish, a trash or a delete of a post drops the update waiting on it (site-api v0.10.0), and the
-   * first publish the cron would otherwise announce (post-state.server.ts).
-   */
-  const waiting = d1ScheduledUpdates(env.DB);
-  /** The package's statements are D1's own, typed by the part it uses. */
-  const batch = (...statements: unknown[]) => env.DB.batch(statements as D1PreparedStatement[]);
-  async function dropWaiting<T>(id: string, result: T): Promise<T> {
-    await batch(waiting.remove(id), dropScheduledPublish(env, id));
-    return result;
-  }
-
   /** The stored file at the version the caller loaded: 404 when there is none, 409 when it moved on. */
   async function current(id: string, expectedVersion: string) {
     const file = await readFile(env, postPath(id));
@@ -219,15 +203,13 @@ export function carrelSiteAdapter(options: {
     },
 
     async list(query) {
-      const now = Date.now();
       const trash = await trashedAt(env);
       const rows = (await listAllPostsForAdmin(env)).filter(
         (row) => trash.has(row.slug) === (query.trashed === true),
       );
       const summaries: ContentSummary[] = rows.map((row) => {
         const at = row.publishAt ? row.publishAt.getTime() : null;
-        const status: ContentStatus =
-          row.status === "draft" ? "draft" : at !== null && at > now ? "scheduled" : "published";
+        const status: ContentStatus = row.status === "draft" ? "draft" : "published";
         return {
           id: row.slug,
           kind: "post",
@@ -235,7 +217,6 @@ export function carrelSiteAdapter(options: {
           status,
           // D1 cannot tell a withdrawn post from one never published, so a draft has no public path.
           path: status === "draft" ? null : `/writing/${row.slug}`,
-          publishAt: status === "scheduled" && at !== null ? new Date(at).toISOString() : null,
           publishedAt: status === "published" && at !== null ? new Date(at).toISOString() : null,
           updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
           tags: row.tags,
@@ -264,8 +245,6 @@ export function carrelSiteAdapter(options: {
         title: frontKey(file.content, "title") || id,
         status,
         path: firstPublished ? `/writing/${id}` : null,
-        publishAt:
-          status === "scheduled" ? new Date(effectivePublishAt(file.content)).toISOString() : null,
         publishedAt: firstPublished ? `${firstPublished}T00:00:00.000Z` : null,
         updatedAt: updated ? new Date(updated.updated_at * 1000).toISOString() : null,
         trashedAt: await trashedAtOf(env, id),
@@ -302,49 +281,23 @@ export function carrelSiteAdapter(options: {
           new Date(Math.min(Date.parse(input.publishedAt), Date.now())).toISOString(),
         );
       }
-      // A post whose time is still ahead would publish invisible, so publishing now means now.
+      // A post is never dated ahead of its publish: a publish_at still ahead becomes now.
       const due = effectivePublishAt(source) > Date.now() ? new Date().toISOString() : undefined;
-      return dropWaiting(
-        id,
-        await write(
-          id,
-          input.changeId,
-          withPublication(source, { draft: false, publishAt: due }),
-          input.expectedVersion,
-        ),
-      );
-    },
-
-    async schedule(id, input) {
-      const at = Date.parse(input.publishAt);
-      if (!(at > Date.now())) {
-        throw new RefusedError("publishAt is not in the future; publish it now instead.");
-      }
-      const stored = await existing(id);
-      await refuseTrashed(id);
-      const source = input.source ?? stored;
-      const publishAt = new Date(at).toISOString();
-      const result = await write(
+      return write(
         id,
         input.changeId,
-        withPublication(source, { draft: false, publishAt }),
+        withPublication(source, { draft: false, publishAt: due }),
         input.expectedVersion,
       );
-      // It goes live by its publish_at with no write; this is how the cron hears it, once, to run the publish hooks.
-      await putScheduledPublish(env, id, publishAt, input.changeId).run();
-      return result;
     },
 
     async unpublish(id, input) {
       const source = await existing(id);
-      return dropWaiting(
+      return write(
         id,
-        await write(
-          id,
-          input.changeId,
-          withPublication(source, { draft: true }),
-          input.expectedVersion,
-        ),
+        input.changeId,
+        withPublication(source, { draft: true }),
+        input.expectedVersion,
       );
     },
 
@@ -372,10 +325,9 @@ export function carrelSiteAdapter(options: {
       } catch (error) {
         return asSiteApiError(env, error, postPath(id));
       }
-      await batch(waiting.remove(id), dropScheduledPublish(env, id));
     },
 
-    // A live or scheduled post is written as a draft first, so it leaves the site before it enters the trash.
+    // A live post is written as a draft first, so it leaves the site before it enters the trash.
     async trash(id, input) {
       const file = await current(id, input.expectedVersion);
       const result =
@@ -387,11 +339,7 @@ export function carrelSiteAdapter(options: {
               withPublication(file.content, { draft: true }),
               file.sha,
             );
-      await batch(
-        putTrash(env, id, input.changeId),
-        waiting.remove(id),
-        dropScheduledPublish(env, id),
-      );
+      await putTrash(env, id, input.changeId).run();
       return result;
     },
 
@@ -486,7 +434,6 @@ export function carrelSiteAdapter(options: {
     media: carrelMediaAdapter(env),
     // The webmention queue, for Carrel and the site's own admin alike (mentions-adapter.server.ts).
     mentions: carrelMentionsAdapter(env),
-    schedules: postSchedules(env, write),
     // Carrel's 404 report: the counts workers/app.ts keeps with site-runtime's countNotFound (drizzle/0041).
     insight: { notFound: (options) => notFoundReport(env.DB, options) },
   };

@@ -79,9 +79,7 @@ export function pageLinkErrors({ html }, book) {
     if (found.kind === "gone")
       errors.push(`the link ${href} goes to ${path}, which the site answers 410 Gone`);
     else if (found.kind === "draft")
-      errors.push(
-        `the link ${href} goes to a draft or scheduled post, which every reader gets a 404 for`,
-      );
+      errors.push(`the link ${href} goes to a draft post, which every reader gets a 404 for`);
     else if (found.kind === "missing")
       errors.push(`the link ${href} goes to ${found.path}, which this site does not serve`);
     else if (found.kind === "ok" && anchor && found.path === path) {

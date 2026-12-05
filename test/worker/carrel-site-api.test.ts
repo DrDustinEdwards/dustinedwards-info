@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getBlogPost } from "~/db";
 import { withPublication } from "~/lib/carrel/front-matter-lines";
 import { previewPost } from "~/lib/carrel/site-adapter.server";
-import { runCarrelSchedules } from "~/lib/carrel/site-api.server";
+import { runCarrelMaintenance } from "~/lib/carrel/site-api.server";
 import { gitBlobSha } from "~/lib/content/hashes.mjs";
 import { postPath } from "~/lib/content/pipeline.mjs";
 import { commitFiles } from "~/lib/source/store.server";
@@ -313,15 +313,14 @@ describe("status belongs to the site", () => {
   });
 });
 
-describe("a scheduled update to a live post", () => {
-  it("keeps the live post served until its time, then the cron puts the update live and drops it", async () => {
+describe("a schedule sent to the site", () => {
+  it("is refused, since Carrel holds it, and the post stays as it is", async () => {
     const live = post("carrel-later", {
       draft: false,
       first_published: "2026-07-01",
       title: "Live",
     });
     await putSource(postPath("carrel-later"), live);
-    const at = new Date(Date.now() + 3_600_000).toISOString();
 
     const response = await send("POST", `${PREFIX}/content/carrel-later/schedule`, {
       source: post("carrel-later", {
@@ -329,31 +328,17 @@ describe("a scheduled update to a live post", () => {
         first_published: "2026-07-01",
         title: "Updated",
       }),
-      publishAt: at,
+      publishAt: new Date(Date.now() + 3_600_000).toISOString(),
       expectedVersion: await gitBlobSha(live),
       changeId: "chg-later",
     });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      status: "published",
-      scheduledUpdate: { changeId: "chg-later" },
-    });
+    // 422 while site-api keeps the schedule route (0.53); 404 once the route is gone.
+    expect([404, 422]).toContain(response.status);
     expect(await source(postPath("carrel-later"))).toBe(live);
-
     const env = siteEnv() as unknown as Env;
-    const early = await runCarrelSchedules(env, createExecutionContext(), new Date());
-    expect(early.applied).toHaveLength(0);
-
-    const run = await runCarrelSchedules(
-      env,
-      createExecutionContext(),
-      new Date(Date.parse(at) + 1000),
-    );
-    expect(run).toMatchObject({ applied: [{ id: "carrel-later", kind: "update" }], failed: 0 });
-    const saved = (await source(postPath("carrel-later"))) ?? "";
-    expect(saved).toMatch(/^title: "?Updated"?$/m);
-    expect(saved).toMatch(/^draft: false$/m);
-    expect((await get(`${PREFIX}/content/carrel-later/schedule`)).status).toBe(404);
+    expect(await runCarrelMaintenance(env, createExecutionContext())).toMatchObject({
+      retried: 0,
+    });
   });
 });
 
@@ -598,27 +583,6 @@ describe("the v0.17.0 contract on posts", () => {
     const saved = (await source(postPath("v17-dated"))) ?? "";
     expect(saved).toMatch(/^date: 2025-03-04$/m);
     expect(saved).toMatch(/^publish_at: "2025-03-04T05:06:07.000Z"$/m);
-  });
-
-  it("announces a first publish that goes live by time once, with no write", async () => {
-    await putSource(postPath("v17-later"), post("v17-later"));
-    const at = new Date(Date.now() + 3_600_000).toISOString();
-    const scheduled = await send("POST", `${PREFIX}/content/v17-later/schedule`, {
-      publishAt: at,
-      expectedVersion: await versionOf(postPath("v17-later")),
-      changeId: "chg-v17-later",
-    });
-    expect(await scheduled.json()).toMatchObject({ status: "scheduled" });
-    const version = await versionOf(postPath("v17-later"));
-
-    const env = siteEnv() as unknown as Env;
-    const after = new Date(Date.parse(at) + 1000);
-    const run = await runCarrelSchedules(env, createExecutionContext(), after);
-    expect(run.applied).toEqual([
-      expect.objectContaining({ id: "v17-later", kind: "publish", version }),
-    ]);
-    expect(await versionOf(postPath("v17-later"))).toBe(version);
-    expect((await runCarrelSchedules(env, createExecutionContext(), after)).applied).toEqual([]);
   });
 
   it("serves a preview link with no key, noindex and never stored, and refuses an unknown token", async () => {

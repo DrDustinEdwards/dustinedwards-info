@@ -12,9 +12,10 @@ await test(
   async (t) => {
     const { ok, fail, done } = collector();
 
-    /* `NOW` comes from `publiclyVisible()`'s own params, because the two halves read the clock differently. */
-    /** @param {number} NOW @returns {{slug: string, status: string, publish_at: number | null}[]} */
-    const POST_STATES_AT = (NOW) => [
+    /* Carrel holds a scheduled post until its time, so a published row is public whatever its date. */
+    const NOW = 1_800_000_000;
+    /** @type {{slug: string, status: string, publish_at: number | null}[]} */
+    const POST_STATES = [
       { slug: "published-no-date", status: "published", publish_at: null },
       { slug: "published-past", status: "published", publish_at: NOW - 86_400 },
       { slug: "published-future", status: "published", publish_at: NOW + 86_400 },
@@ -35,18 +36,12 @@ await test(
       const { SQLiteSyncDialect } = await import("drizzle-orm/sqlite-core");
       const rendered = new SQLiteSyncDialect().sqlToQuery(dbModule.publiclyVisible());
 
-      /* A `timestamp` binds as epoch seconds; a Date is normalized in case that changes. */
-      const drizzleParams = rendered.params.map((p) =>
-        p instanceof Date ? Math.floor(p.getTime() / 1000) : p,
-      );
-      const instants = drizzleParams.filter((p) => typeof p === "number");
+      const drizzleParams = rendered.params;
       ok(
-        "publiclyVisible() bound exactly one instant, which the fixture is built around",
-        instants.length === 1,
-        `bound ${instants.length} numeric parameter(s); this test cannot pick a reference instant`,
+        "publiclyVisible() reads no clock",
+        !drizzleParams.some((p) => p instanceof Date || typeof p === "number"),
+        `bound ${JSON.stringify(drizzleParams)}`,
       );
-      const NOW = instants[0] ?? Math.floor(Date.now() / 1000);
-      const POST_STATES = POST_STATES_AT(NOW);
 
       const db = new DatabaseSync(":memory:");
       db.exec(
@@ -57,7 +52,7 @@ await test(
         insert.run(p.slug, p.status, /** @type {number | null} */ (p.publish_at));
       }
 
-      // The search half, a hand-written string with one positional parameter.
+      // The search half, a hand-written string that binds nothing.
       const searchModule = await bundle(
         join(root, "app", "lib", "search", "search.server.ts"),
         "search.mjs",
@@ -85,7 +80,7 @@ await test(
           .prepare(
             `SELECT slug FROM posts d WHERE ${searchModule.visibilityClause()} ORDER BY slug`,
           )
-          .all(NOW)
+          .all()
           .map((r) => String(r.slug));
 
         ok(
@@ -106,8 +101,13 @@ await test(
             !viaSearch.some((s) => s.startsWith("draft")),
         );
         ok(
-          "no future-dated post is admitted by either predicate",
-          !viaDrizzle.includes("published-future") && !viaSearch.includes("published-future"),
+          "every published post is admitted by both, whatever its date",
+          [
+            "published-exactly-now",
+            "published-future",
+            "published-no-date",
+            "published-past",
+          ].every((s) => viaDrizzle.includes(s) && viaSearch.includes(s)),
         );
 
         t.diagnostic(

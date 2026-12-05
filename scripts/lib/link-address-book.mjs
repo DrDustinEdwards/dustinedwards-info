@@ -11,8 +11,6 @@ import {
 import { idsIn } from "../../app/lib/pages/links.mjs";
 import { paperSlashTarget } from "../../app/lib/publications/pdf-redirect.mjs";
 import { paperMarkdownPath, paperPath } from "../../app/lib/publications/paths.mjs";
-import { isPubliclyVisible } from "@drdustinedwards/site-helpers/search";
-import { statusForDraft } from "../../app/lib/search/visibility.mjs";
 import { seriesPath } from "../../app/lib/series-path.mjs";
 import { tagPath } from "../../app/lib/tag-path.mjs";
 import { loadSystemModel, systemPath } from "../../app/lib/systems.mjs";
@@ -127,10 +125,8 @@ for (const name of walkFiles(POSTS_DIR, { keep: (n) => n.endsWith(".md") }).sort
   posts.push({ file, post: /** @type {Post} */ (rendered) });
 }
 
-const now = Date.now();
 /** @param {Post} post */
-export const isPublic = (post) =>
-  isPubliclyVisible({ status: statusForDraft(post.draft), publishAt: post.publishAt }, now);
+export const isPublic = (post) => post.draft !== true;
 
 /** @type {Map<string, boolean>} post (or draft page) path to whether a reader can open it */
 const postVisibility = new Map();

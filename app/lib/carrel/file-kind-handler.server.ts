@@ -73,7 +73,6 @@ export function fileKindHandler(env: Env, spec: FileKind): ContentKindHandler {
         title: spec.title(row.slug, row.name),
         status: "published",
         path: spec.shownAt(row.slug),
-        publishAt: null,
         publishedAt: null,
         updatedAt: row.syncedAt.toISOString(),
       }));
@@ -91,7 +90,6 @@ export function fileKindHandler(env: Env, spec: FileKind): ContentKindHandler {
         title: spec.title(slug, row?.name),
         status: "published",
         path: spec.shownAt(slug),
-        publishAt: null,
         publishedAt: null,
         updatedAt: row ? new Date(row.synced_at * 1000).toISOString() : null,
         format: "markdown",

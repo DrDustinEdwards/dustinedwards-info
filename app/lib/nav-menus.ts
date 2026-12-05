@@ -136,11 +136,6 @@ export const SOFTWARE_PRODUCTS: MenuLink[] = [
   },
 ];
 
-/** The posts in the build snapshot a reader can see at `now`: past any scheduled time, newest first. Drafts never enter the snapshot. */
-export function visiblePosts(now: number = Date.now()) {
-  return NAV_DATA.posts.filter((post) => Date.parse(post.publishAt) <= now);
-}
-
 /** Tags and series of the visible posts, most used first (then A to Z), with their counts. */
 function counted(names: string[]) {
   const counts = new Map<string, number>();
@@ -277,8 +272,9 @@ export function softwareMenu(): Menu {
   };
 }
 
-export function writingMenu(now: number): Menu {
-  const posts = visiblePosts(now);
+/** The build snapshot's posts, newest first. Drafts never enter it, and Carrel holds a scheduled post until its time. */
+export function writingMenu(): Menu {
+  const posts = NAV_DATA.posts;
   const newest = posts[0];
   const tags = counted(posts.flatMap((post) => post.tags)).slice(0, TAGS_SHOWN);
   const series = counted(posts.flatMap((post) => (post.series ? [post.series] : []))).slice(

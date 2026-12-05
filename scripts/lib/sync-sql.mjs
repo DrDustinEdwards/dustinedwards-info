@@ -3,8 +3,6 @@
 import { textChunks } from "../../app/lib/content/chunks.mjs";
 import { ogImageKey } from "../../app/lib/content/pipeline.mjs";
 import { PROTECTED_PAGE_PATHS, protectedPageReason } from "../../app/lib/pages/protected.mjs";
-import { isPubliclyVisible } from "@drdustinedwards/site-helpers/search";
-import { statusForDraft } from "../../app/lib/search/visibility.mjs";
 import { revisedDate } from "../build-content.mjs";
 import { freezeSql } from "./freeze-sql.mjs";
 import { sqlLiteral as sql } from "./sql-literal.mjs";
@@ -29,9 +27,7 @@ export function buildSql(posts) {
     const status = post.draft ? "draft" : "published";
     // og_image is set only when a card exists, the generator's own condition: the prune guard asks D1
     // which cards the live site points at and refuses to delete them.
-    const hasCard =
-      !post.cover &&
-      isPubliclyVisible({ status: statusForDraft(post.draft), publishAt: post.publishAt });
+    const hasCard = !post.cover && !post.draft;
     const ogImage = hasCard ? `/media/${ogImageKey(post)}` : null;
     // The revision date is applied here because the Worker has no git.
     const revised = revisedDate(post);

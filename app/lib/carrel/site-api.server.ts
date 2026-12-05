@@ -5,8 +5,8 @@
 import {
   siteApiStep,
   standardSiteApi,
+  type MaintenanceRun,
   type PublishHook,
-  type ScheduleRun,
 } from "@dustinedwards/site-api";
 import type { GatewayStep } from "@dustinedwards/site-runtime/worker";
 
@@ -18,7 +18,7 @@ type RenderDocument = Parameters<typeof carrelSiteAdapter>[0]["renderDocument"];
 
 /**
  * A request from another origin (a preview, localhost, a test) sends nothing, as indexNowHook already does: the hook
- * reads and announces the live page at SITE_ORIGIN, which that request did not change. A schedule has no request.
+ * reads and announces the live page at SITE_ORIGIN, which that request did not change.
  */
 const fromThisSite = (hook: PublishHook): PublishHook => ({
   ...hook,
@@ -30,8 +30,7 @@ const fromThisSite = (hook: PublishHook): PublishHook => ({
  * The package for one request or one cron pass: site-api's standard store (drizzle/0037_site_api_store.sql) and hooks.
  * The store makes every write safe to send again under its change id, keeps Carrel's preview links, retries a failed
  * hook from the cron, and remembers which pages each post last sent a webmention to. A changed live page tells IndexNow
- * and the pages it links to; a schedule has no request, and the cron's entrypoint cannot reach the Renderer's cache, so
- * its change purges the stored pages through the Renderer (workers/app.ts purgePages).
+ * and the pages it links to; the gateway purges the stored pages after every write it accepts.
  */
 function carrelApi(
   env: Env,
@@ -45,7 +44,7 @@ function carrelApi(
     limiter: env.ASK_BUDGET, // the whole site's exact limiter (wrangler.jsonc.example)
     db: env.DB,
     indexNow: { origin: SITE_ORIGIN, key: INDEXNOW_KEY },
-    hooks: (standard) => [standard.indexNow, standard.purge, fromThisSite(standard.webmention)],
+    hooks: (standard) => [standard.indexNow, fromThisSite(standard.webmention)],
   });
 }
 
@@ -62,14 +61,10 @@ export const carrelStep: GatewayStep<Env> = (request, env, ctx, kit) =>
   )(request, env, ctx, kit);
 
 /**
- * The cron's half (workers/app.ts scheduled(), every minute): puts every schedule that is due live and runs the hooks
- * for each, runs again the hooks that failed, and deletes what has been in the trash 30 days. No request, so no
- * preview renderer; nothing it does previews.
+ * The cron's half (workers/app.ts scheduled(), every minute): runs again the hooks that failed, and deletes what has
+ * been in the trash 30 days. Carrel holds scheduled posts and sends each at its time, so nothing here goes live. No
+ * request, so no preview renderer.
  */
-export function runCarrelSchedules(
-  env: Env,
-  ctx: ExecutionContext,
-  now: Date,
-): Promise<ScheduleRun> {
-  return carrelApi(env, ctx, SITE_ORIGIN, null).runSchedules({ now });
+export function runCarrelMaintenance(env: Env, ctx: ExecutionContext): Promise<MaintenanceRun> {
+  return carrelApi(env, ctx, SITE_ORIGIN, null).runMaintenance();
 }

@@ -80,13 +80,12 @@ function toHit(row: RawRow, snippet: string, why: MatchReason[], score: number):
 
 /**
  * The SQL twin of publiclyVisible() in app/db/client.ts: they cannot be one function, so
- * test/visibility-invariants.test.mjs asserts they admit the same rows. `now` is the bound seconds by
- * default; the Ask index's query may bind nothing, so it passes the database's own clock.
+ * test/visibility-invariants.test.mjs asserts they admit the same rows. It binds nothing.
  * @public read by that test
  */
-export function visibilityClause(alias = "d", now = "?"): string {
+export function visibilityClause(alias = "d"): string {
   const q = alias ? `${alias}.` : "";
-  return `${q}status = '${PUBLISHED_STATUS}' AND (${q}publish_at IS NULL OR ${q}publish_at <= ${now})`;
+  return `${q}status = '${PUBLISHED_STATUS}'`;
 }
 
 /** Named, not a bare "": an empty literal between SQL literals misleads the raw-SQL scans. DO NOT INLINE. */
@@ -97,9 +96,9 @@ interface FilterSql {
   params: unknown[];
 }
 
-function buildFilters(parsed: ParsedQuery, nowSeconds: number): FilterSql {
+function buildFilters(parsed: ParsedQuery): FilterSql {
   const clauses: string[] = [visibilityClause()];
-  const params: unknown[] = [nowSeconds];
+  const params: unknown[] = [];
 
   if (parsed.filters.type.length > 0) {
     // One JSON parameter per operator, not a placeholder per value: the operators are free text, and D1 refuses past 100.
@@ -218,7 +217,6 @@ interface SearchOptions {
   page?: number;
   pageSize?: number;
   prefix?: boolean;
-  now?: Date;
   /** Read off what fuse() recorded, so the playground demo and real search cannot disagree. */
   explain?: boolean;
   /**
@@ -232,8 +230,6 @@ export async function search(env: Env, options: SearchOptions): Promise<SearchRe
   const pageSize = options.pageSize ?? 10;
   const page = Math.max(1, options.page ?? 1);
   const sort: SearchSort = options.sort ?? "relevance";
-  const now = options.now ?? new Date();
-  const nowSeconds = Math.floor(now.getTime() / 1000);
 
   // ?tag=d1 and a typed tag:d1 merge into one parse, so facet links can be plain hrefs.
   const parsed = parseQuery(options.q ?? "");
@@ -256,7 +252,7 @@ export async function search(env: Env, options: SearchOptions): Promise<SearchRe
   const match = toMatchExpression(parsed, options.prefix ?? false);
   if (!match && !hasFilters(parsed)) return empty;
 
-  const filters = buildFilters(parsed, nowSeconds);
+  const filters = buildFilters(parsed);
   if (!match) return browse(env, parsed, filters, page, pageSize);
 
   const started = Date.now();
@@ -354,7 +350,7 @@ export const ASK_INDEX_QUERY =
   `)\n` +
   `SELECT url AS id, title, body AS content FROM search_docs\n` +
   `WHERE type = 'post' AND ` +
-  visibilityClause(NO_ALIAS, "unixepoch()") +
+  visibilityClause(NO_ALIAS) +
   `\nUNION ALL\n` +
   `SELECT '${PUBLICATIONS_PATH}/' || slug || '/' || ` +
   `CASE WHEN part = 1 THEN '' ELSE '#${PAPER_PART_ID}' || part END AS id,\n` +
@@ -368,17 +364,14 @@ export async function askIndexExpected(env: Env): Promise<number> {
   return row?.n ?? 0;
 }
 
-export async function zeroState(env: Env, parsed: ParsedQuery, now = new Date()) {
-  const nowSeconds = Math.floor(now.getTime() / 1000);
+export async function zeroState(env: Env, parsed: ParsedQuery) {
   const needles = [...parsed.terms, ...parsed.phrases].map((t) => t.toLowerCase());
 
   const tagRows = await env.DB.prepare(
     // Concatenated, not interpolated: a ${...} truncates the literal the raw-SQL scans can see.
     `SELECT DISTINCT doc_tags FROM search_docs WHERE doc_tags <> '' AND ` +
       visibilityClause(NO_ALIAS),
-  )
-    .bind(nowSeconds)
-    .all<{ doc_tags: string }>();
+  ).all<{ doc_tags: string }>();
 
   const allTags = new Set<string>();
   for (const row of tagRows.results ?? []) {
@@ -399,9 +392,7 @@ export async function zeroState(env: Env, parsed: ParsedQuery, now = new Date())
       ` ORDER BY ` +
       NEWEST_ORDER +
       ` LIMIT 5`,
-  )
-    .bind(nowSeconds)
-    .all<{ uid: string; url: string; title: string; publish_at: number | null }>();
+  ).all<{ uid: string; url: string; title: string; publish_at: number | null }>();
 
   return {
     nearestTags: nearest,

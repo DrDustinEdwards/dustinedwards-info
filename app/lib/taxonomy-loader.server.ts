@@ -2,15 +2,9 @@ import { data } from "react-router";
 import { parsePage } from "capsomer/react/pagination";
 
 import { redirectPastLastPage } from "~/components/taxonomy-listing";
-import { nextScheduledPublishAt } from "~/db";
 import { POSTS_PER_PAGE } from "~/lib/blog-listing.mjs";
 import type { getEnv } from "~/lib/context";
-import {
-  EDGE_CACHE_HEADER,
-  cacheTags,
-  publicHtmlHeaders,
-  scheduledEdgeCacheControl,
-} from "~/lib/seo";
+import { EDGE_CACHE_HEADER, cacheTags, publicHtmlHeaders, EDGE_CACHE_CONTROL } from "~/lib/seo";
 
 /**
  * A tag or series page's loader: the taxonomy item is resolved before its list, because an empty list cannot tell "no
@@ -27,13 +21,10 @@ export async function loadTaxonomyListing<Item, Listing extends { pageCount: num
   const page = parsePage(new URL(request.url).searchParams.get("page"));
   const item = await find();
   if (!item) throw data("Not found", { status: 404 });
-  const [listing, nextPublishAt] = await Promise.all([
-    list(item, { page, perPage: POSTS_PER_PAGE }),
-    nextScheduledPublishAt(env),
-  ]);
+  const listing = await list(item, { page, perPage: POSTS_PER_PAGE });
   redirectPastLastPage(page, listing.pageCount, pathOf(item));
   const init = {
-    headers: { [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(new Date(), nextPublishAt) },
+    headers: { [EDGE_CACHE_HEADER]: EDGE_CACHE_CONTROL },
   };
   return { item, listing, init };
 }

@@ -2,12 +2,7 @@ import { Link, data } from "react-router";
 
 import { PageShell } from "~/components/page-shell";
 import { getEnv } from "~/lib/context";
-import {
-  EDGE_CACHE_HEADER,
-  publicHtmlHeaders,
-  scheduledEdgeCacheControl,
-  siteHead,
-} from "~/lib/seo";
+import { EDGE_CACHE_HEADER, publicHtmlHeaders, siteHead, EDGE_CACHE_CONTROL } from "~/lib/seo";
 import { lineText, siteMapSections } from "@drdustinedwards/site-helpers/site-map";
 import { SITE_MAP_PATH, SITE_MAP_SECTIONS } from "~/lib/site-map.mjs";
 import { SITE_URLS_CACHE_TAGS, gatherSiteUrls } from "~/lib/site-urls.server";
@@ -22,10 +17,10 @@ import "~/styles/site-map.css";
  * other. At /site-map because /sitemap.xml is the machines' document.
  */
 export async function loader({ context }: Route.LoaderArgs) {
-  const { urls, nextPublishAt } = await gatherSiteUrls(getEnv(context));
+  const { urls } = await gatherSiteUrls(getEnv(context));
   return data(
     { sections: siteMapSections(urls, SITE_MAP_SECTIONS) },
-    { headers: { [EDGE_CACHE_HEADER]: scheduledEdgeCacheControl(new Date(), nextPublishAt) } },
+    { headers: { [EDGE_CACHE_HEADER]: EDGE_CACHE_CONTROL } },
   );
 }
 

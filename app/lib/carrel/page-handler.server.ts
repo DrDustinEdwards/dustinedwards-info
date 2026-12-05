@@ -92,7 +92,6 @@ export function pageHandler(env: PageEnv): ContentKindHandler {
           title: row.title,
           status,
           path: row.draft ? null : row.path,
-          publishAt: null,
           publishedAt: null,
           updatedAt: row.syncedAt.toISOString(),
         };
@@ -115,7 +114,6 @@ export function pageHandler(env: PageEnv): ContentKindHandler {
         title: String(fields.title ?? slug),
         status: statusOf(file.content),
         path: isDraft(file.content) ? null : found.path,
-        publishAt: null,
         publishedAt: null,
         updatedAt: row ? new Date(row.synced_at * 1000).toISOString() : null,
         format: "markdown",

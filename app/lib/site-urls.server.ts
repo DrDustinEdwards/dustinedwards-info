@@ -1,6 +1,6 @@
 import { kvPageRecord } from "@drdustinedwards/site-helpers/lastmod";
 import { PAGE_DATES_KEY } from "~/lib/page-dates.server";
-import { listBlogPosts, listBlogSeries, listBlogTags, nextScheduledPublishAt } from "~/db";
+import { listBlogPosts, listBlogSeries, listBlogTags } from "~/db";
 import { listPublishedPageSources, listPublishedPageTitles } from "~/db/pages";
 import { listPostsWithImages } from "~/db/posts-series";
 import { listPublishedProcedures } from "~/db/procedures";
@@ -138,8 +138,7 @@ export type SiteFile = { path: string; lastmod: Date | null };
 
 /**
  * Every public URL, the one list sitemap.xml and the site map page are both drawn from; drafts, unpublished rows
- * and empty libraries are left out. Also returns the next scheduled publish (for the edge cache's lifetime) and
- * the files only sitemap.xml lists.
+ * and empty libraries are left out. Also returns the files only sitemap.xml lists.
  *
  * `lastmod` is the day the content last changed, never a sync or deploy time, which would mark every page
  * changed together and teach crawlers to ignore the field. A post or procedure uses its author's `updated`; any
@@ -150,13 +149,12 @@ export type SiteFile = { path: string; lastmod: Date | null };
 export async function gatherSiteUrls(
   env: Env,
   options: { tracked?: boolean } = {},
-): Promise<{ urls: SiteUrl[]; files: SiteFile[]; nextPublishAt: Date | null }> {
+): Promise<{ urls: SiteUrl[]; files: SiteFile[] }> {
   /* No `kind = 'page'` read: both writers into `posts` write only 'post'. Recheck that before relying on it. */
   const [
     blog,
     tagList,
     seriesList,
-    nextPublishAt,
     procedureRows,
     papers,
     pageTitles,
@@ -170,7 +168,6 @@ export async function gatherSiteUrls(
     listBlogPosts(env, { perPage: 1000, indexedOnly: true }),
     listBlogTags(env),
     listBlogSeries(env),
-    nextScheduledPublishAt(env),
     // Procedures live in D1, so one saved through the operator API is listed without a deploy.
     listPublishedProcedures(env),
     // Papers live in D1 too, so one saved through Carrel is listed without a deploy.
@@ -320,5 +317,5 @@ export async function gatherSiteUrls(
   if (siteMap) siteMap.lastmod = latest(urls.map((url) => url.lastmod));
 
   const files: SiteFile[] = [{ path: "/dustin-edwards-cv.pdf", lastmod: cvDate }];
-  return { urls, files, nextPublishAt };
+  return { urls, files };
 }

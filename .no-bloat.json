@@ -24,12 +24,12 @@
     ]
   },
   "baseline": {
-    "measured_at": "674c3f4",
+    "measured_at": "b935687",
     "knip": {},
     "jscpd": {
       "clones": 2,
       "lines": 78,
-      "percentage": 0.07,
+      "percentage": 0.06,
       "unread": 0
     },
     "shared copies": {
@@ -41,13 +41,13 @@
       "app/styles/katex.generated.css": 1124
     },
     "tests": {
-      "files": 170,
-      "cases": 1061
+      "files": 169,
+      "cases": 1056
     },
     "comments": {
-      "lines": 16157,
-      "code": 94899,
-      "percentage": 14.55
+      "lines": 16126,
+      "code": 94518,
+      "percentage": 14.57
     }
   }
 }

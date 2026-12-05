@@ -15,7 +15,6 @@ import type {
   RenameResult,
   Revision,
   SaveDraftInput,
-  ScheduleInput,
   UnpublishInput,
   WriteResult,
 } from "@dustinedwards/site-api";
@@ -44,7 +43,6 @@ export interface ContentKindHandler {
   get(slug: string): Promise<ContentDoc | null>;
   saveDraft(slug: string, input: SaveDraftInput): Promise<WriteResult>;
   publish(slug: string, input: PublishInput): Promise<WriteResult>;
-  schedule?(slug: string, input: ScheduleInput): Promise<WriteResult>;
   unpublish(slug: string, input: UnpublishInput): Promise<WriteResult>;
   revisions(slug: string): Promise<Revision[] | null>;
   revisionSource(slug: string, version: string): Promise<string | null>;
@@ -183,13 +181,6 @@ export function contentRegistry(handlers: ContentKindHandler[]): ContentRegistry
         );
       }
       return encoded(handler.kind, await handler.publish(slug, input));
-    },
-
-    async schedule(id, input) {
-      const { handler, slug } = owner(id);
-      if (!handler.schedule)
-        throw new RefusedError(`A ${handler.kind} cannot be scheduled; publish it now.`);
-      return encoded(handler.kind, await handler.schedule(slug, input));
     },
 
     async unpublish(id, input) {

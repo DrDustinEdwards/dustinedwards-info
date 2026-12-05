@@ -13,8 +13,6 @@ import satori from "satori";
 
 import { ogImageKey } from "../app/lib/content/og-card-text.mjs";
 import { contentPageCardInput, hasPageCard } from "../app/lib/content-pages.mjs";
-import { isPubliclyVisible } from "@drdustinedwards/site-helpers/search";
-import { statusForDraft } from "../app/lib/search/visibility.mjs";
 import { ARTIFACT_PATH, renderContentPages } from "./build-content.mjs";
 import { deleteFloor, requirePosts } from "./lib/delete-floor.mjs";
 import { listForPrune } from "./lib/r2.mjs";
@@ -68,7 +66,7 @@ function selectCards(posts, pages) {
   for (const post of posts) {
     // A draft never gets a card, because the card renders the title. The prune uses the same list, so a
     // post that stops being visible has its card deleted.
-    if (!isPubliclyVisible({ status: statusForDraft(post.draft), publishAt: post.publishAt })) {
+    if (post.draft === true) {
       skipped += 1;
       console.log(`  skip   ${post.slug} (not publicly visible)`);
       continue;

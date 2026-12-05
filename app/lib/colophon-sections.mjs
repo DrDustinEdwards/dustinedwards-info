@@ -222,8 +222,8 @@ export const CREDITS = Object.freeze([
     name: "EmDash",
     url: "https://github.com/emdash-cms/emdash",
     rest:
-      " is the source of the scheduled updates to live posts that site-api and " +
-      "Carrel apply, and of the ideas for focal points and captions on media.",
+      " is the source of the scheduled updates to live posts that Carrel holds " +
+      "and applies, and of the ideas for focal points and captions on media.",
   },
   {
     name: "Cloudflare Nimbus",

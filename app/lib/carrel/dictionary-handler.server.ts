@@ -69,7 +69,6 @@ export function dictionaryHandler(env: DictionaryEnv): ContentKindHandler {
           title: row.term,
           status,
           path: row.draft ? null : row.path,
-          publishAt: null,
           publishedAt: null,
           updatedAt: row.syncedAt.toISOString(),
         };
@@ -91,7 +90,6 @@ export function dictionaryHandler(env: DictionaryEnv): ContentKindHandler {
         title: typeof data.term === "string" ? data.term : key,
         status: draft ? "draft" : "published",
         path: draft || typeof data.path !== "string" ? null : data.path,
-        publishAt: null,
         publishedAt: null,
         updatedAt: row ? new Date(row.synced_at * 1000).toISOString() : null,
         format: "markdown",

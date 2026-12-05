@@ -56,7 +56,7 @@ export const PUBLISHING_SECTIONS = Object.freeze([
       {
         name: "Scheduled updates",
         program: "shared",
-        text: "A change to a live post can be set to apply later, and the site applies it on its own schedule.",
+        text: "A post or a change to a live post can be set for later, and Carrel sends it to the site at that time.",
       },
     ],
   },
