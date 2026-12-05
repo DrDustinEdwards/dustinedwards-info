@@ -1,8 +1,7 @@
 # CLAUDE.md - mcp/ (Dustin Edwards Admin)
 
 The site's CLAUDE.md governs this folder too; this
-file holds only what is true of the MCP server. The design is
-`capsid/research/design-mcp-servers.md` section 6.
+file holds only what is true of the MCP server.
 
 ## What this is
 
