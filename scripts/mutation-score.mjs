@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 import { walkFiles } from "@dustinedwards/devkit/node";
 
 const STRYKER = "@stryker-mutator/core@10.0.0";
+// The most memory one mutant's tests may use; the suites themselves stay far under it.
+const TEST_HEAP_MB = 1024;
 const root = process.cwd();
 const outDir = join(root, "reports", "mutation");
 const SECONDS = join(fileURLToPath(new URL(".", import.meta.url)), "mutation-seconds.json");
@@ -77,7 +79,12 @@ function mutate(module, testFiles) {
   const config = {
     mutate: [module],
     testRunner: "command",
-    commandRunner: { command: `node --test ${testFiles.join(" ")}` },
+    // A mutant that turns a loop's bound or step into an endless one keeps allocating until the 60 s timeout; in
+    // app/lib/primers.mjs that reached 6 GB in 40 s and the hosted runner shut down, taking the slice's scores with it
+    // (every weekly run from 2026-11-16). A heap cap makes such a mutant crash its own test process, which counts as killed.
+    commandRunner: {
+      command: `node --max-old-space-size=${TEST_HEAP_MB} --test ${testFiles.join(" ")}`,
+    },
     coverageAnalysis: "off",
     reporters: ["json", "clear-text"],
     jsonReporter: { fileName: reportFile },
