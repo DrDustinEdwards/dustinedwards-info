@@ -83,13 +83,15 @@ function mutate(module, testFiles) {
     // app/lib/primers.mjs that reached 6 GB in 40 s and the hosted runner shut down, taking the slice's scores with it
     // (every weekly run from 2026-11-16). A heap cap makes such a mutant crash its own test process, which counts as killed.
     commandRunner: {
-      command: `node --max-old-space-size=${TEST_HEAP_MB} --test ${testFiles.join(" ")}`,
+      command: `node --max-old-space-size=${TEST_HEAP_MB} --test --test-concurrency=1 ${testFiles.join(" ")}`,
     },
     coverageAnalysis: "off",
     reporters: ["json", "clear-text"],
     jsonReporter: { fileName: reportFile },
     timeoutMS: 60000,
-    concurrency: 2,
+    // One mutant at a time, its test files one at a time: a weekly slice that lost its hosted runner ("lost communication")
+    // even with the heap capped is starved by more than that, and the slices already run in parallel as a matrix.
+    concurrency: 1,
     tempDirName: join(work, "sandbox"),
     cleanTempDir: true,
     // The repo's tsconfig needs the typescript JS API, which TypeScript 7 does not have; a name that is not a file skips the rewrite.
