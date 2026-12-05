@@ -24,7 +24,7 @@
     ]
   },
   "baseline": {
-    "measured_at": "6c2a0a1",
+    "measured_at": "b935687",
     "knip": {},
     "jscpd": {
       "clones": 2,
@@ -41,13 +41,13 @@
       "app/styles/katex.generated.css": 1124
     },
     "tests": {
-      "files": 168,
-      "cases": 1055
+      "files": 169,
+      "cases": 1056
     },
     "comments": {
-      "lines": 16125,
-      "code": 94480,
-      "percentage": 14.58
+      "lines": 16126,
+      "code": 94518,
+      "percentage": 14.57
     }
   }
 }
