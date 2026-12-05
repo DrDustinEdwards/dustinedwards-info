@@ -332,7 +332,8 @@ describe("a schedule sent to the site", () => {
       expectedVersion: await gitBlobSha(live),
       changeId: "chg-later",
     });
-    expect(response.status).toBe(422);
+    // 422 while site-api keeps the schedule route (0.53); 404 once the route is gone.
+    expect([404, 422]).toContain(response.status);
     expect(await source(postPath("carrel-later"))).toBe(live);
     const env = siteEnv() as unknown as Env;
     expect(await runCarrelMaintenance(env, createExecutionContext())).toMatchObject({
