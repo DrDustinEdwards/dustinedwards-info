@@ -15,7 +15,7 @@ import { bibtexPages, escapeBibtex } from "@drdustinedwards/site-helpers/scholar
 import { unescapeHtml } from "@dustinedwards/site-runtime/html";
 import { paperPath, paperPdfPath } from "../publications/paths.mjs";
 import { isShowcase } from "../publications/showcase.mjs";
-import { areaLabel, foldText, formatDollars, roleLabel, typeLabel } from "./view.mjs";
+import { areaLabel, searchKey, formatDollars, roleLabel, typeLabel } from "./view.mjs";
 
 /** A CV entry's id part: Prelum's slug, capped at 48. @param {string} value */
 const entrySlug = (value) => slugify(value, { max: 48 });
@@ -362,7 +362,7 @@ function resolveAll(sources, publications) {
     const n = (seen.get(stem) ?? 0) + 1;
     seen.set(stem, n);
     const id = n === 1 ? stem : `${stem}-${n}`;
-    const search = foldText(
+    const search = searchKey(
       [
         entry.title,
         ...entry.meta,
@@ -427,7 +427,7 @@ export function cvFacts(entries) {
     cohort: e.cohort,
     amount: e.amount,
     order,
-    search: foldText(
+    search: searchKey(
       [
         e.search,
         typeLabel(e.type),

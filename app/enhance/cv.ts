@@ -8,7 +8,7 @@ import {
   TIMELINE_ID,
   activeCount,
   facetCounts,
-  foldText,
+  searchKey,
   formatDollars,
   groupEntries,
   headline,
@@ -87,7 +87,7 @@ export default function start(): void {
         cohort: d.cohort !== undefined,
         amount: numberOr(d.amount, null),
         order: Number(d.order),
-        search: foldText(li.textContent ?? ""),
+        search: searchKey(li.textContent ?? ""),
       };
     })
     .sort((a, b) => a.order - b.order);

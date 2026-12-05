@@ -56,7 +56,7 @@ async function fontCss() {
  *
  * @param {import("../app/lib/cv/entries.mjs").Cv} CV
  */
-export async function renderHtml(CV) {
+export async function cvHtml(CV) {
   return renderCvHtml(CV, { renderBody, fontCss: await fontCss() });
 }
 
@@ -67,7 +67,7 @@ export async function renderHtml(CV) {
  * @returns {Promise<Uint8Array>}
  */
 export async function renderPdf(CV) {
-  const html = await renderHtml(CV);
+  const html = await cvHtml(CV);
   const browser = await puppeteer.launch({ headless: true });
   try {
     const page = await browser.newPage();

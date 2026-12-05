@@ -6,6 +6,7 @@
  * carries none of it; each side hands in `Facts`.
  */
 
+import { foldText } from "@drdustinedwards/site-helpers/slug";
 import { listParam, yearParam } from "capsomer/behavior/catalog";
 
 /** @typedef {import("./types.ts").CvType} CvType */
@@ -121,15 +122,13 @@ export function roleLabel(role) {
 }
 
 /**
- * Lowercased with diacritics removed, so "Galvão" matches "galvao".
+ * The key a search compares on: lowercased, diacritics removed (Prelum's foldText, so "Galvão" matches
+ * "galvao"), and runs of space collapsed.
  *
  * @param {string} text
  */
-export function foldText(text) {
-  return String(text ?? "")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
+export function searchKey(text) {
+  return foldText(String(text ?? ""))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -229,7 +228,7 @@ export function matches(f, state, options = {}) {
     if (state.to !== null && span[0] > state.to) return false;
   }
   if (state.q) {
-    for (const word of foldText(state.q).split(" ")) {
+    for (const word of searchKey(state.q).split(" ")) {
       if (word && !f.search.includes(word)) return false;
     }
   }
