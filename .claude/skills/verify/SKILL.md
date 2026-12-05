@@ -81,17 +81,15 @@ try {
 }
 ```
 
-Drive the whole flow (act, see the result, reload and see it hold); repeat the end
-state at 390 px (`page.setViewport`) and dark (`page.emulateMedia({ colorScheme:
-"dark" })`) for a layout or style change. For anything that must work without script,
-use `page.setJavaScriptEnabled(false)`. The header's section links sit behind a menu
+For the phone width use `page.setViewport`, and for script off
+`page.setJavaScriptEnabled(false)`. The header's section links sit behind a menu
 button at some widths, so click what a visitor can see, not a selector read off the
 HTML.
 
 Chrome: puppeteer's own download may be missing in a cloud session. Puppeteer
 honors `PUPPETEER_EXECUTABLE_PATH` (the container sets it to `/usr/bin/google-chrome`;
 `/opt/pw-browsers/chromium` also works). If Chrome refuses to start as root, add
-`NO_SANDBOX=1` to the command. Do not run an install.
+`NO_SANDBOX=1` to the command.
 
 ## 3. Run the check:browser group that covers the area
 
@@ -161,5 +159,3 @@ Follow the Rules and the report in [devkit's docs/verify.md](https://github.com/
 
 - Stop the preview and confirm port 4173 no longer answers.
 - The report names the case group's last line (`N checks, 0 failures`) and which groups ran.
-- Anything local cannot show (Ask, resized images, admin, live data), named as not
-  verified, with `verify-live` after the merge as its check.
