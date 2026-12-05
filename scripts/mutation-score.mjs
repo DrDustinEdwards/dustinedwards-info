@@ -90,7 +90,7 @@ function mutate(module, testFiles) {
     jsonReporter: { fileName: reportFile },
     timeoutMS: 60000,
     // One mutant at a time, its test files one at a time: a weekly slice that lost its hosted runner ("lost communication")
-    // even with the heap capped is starved by more than that, and the slices already run in parallel as a matrix.
+    // even with the heap capped is starved by more than that, and the twelve slices run in parallel as a matrix and each takes longer than before.
     concurrency: 1,
     tempDirName: join(work, "sandbox"),
     cleanTempDir: true,
