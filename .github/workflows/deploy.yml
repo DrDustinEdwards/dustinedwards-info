@@ -90,7 +90,7 @@ jobs:
   site:
     needs: decide
     if: needs.decide.outputs.deploy == 'true'
-    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@c8470f1b80722bfc06c9c404ba738b4559d9cbe9 # v0.74.1
+    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@71d18ae3c69df2325d7a1280efa8ede6830228f4 # v0.74.2
     with:
       worker-name: dustinedwards
       # site-runtime withAdminIdle's key, minted once by the deploy and never shown (devkit "generated-secrets").
@@ -180,7 +180,7 @@ jobs:
   # example and the live Worker's own bindings (mcp/scripts/apply-config.mjs).
   mcp:
     needs: site
-    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@c8470f1b80722bfc06c9c404ba738b4559d9cbe9 # v0.74.1
+    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@71d18ae3c69df2325d7a1280efa8ede6830228f4 # v0.74.2
     with:
       worker-name: dustinedwards-admin-mcp
       # site-runtime audit-log's signing key (0.85), minted once by the deploy and never shown (devkit "generated-secrets").
