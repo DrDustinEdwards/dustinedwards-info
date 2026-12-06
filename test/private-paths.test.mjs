@@ -23,6 +23,13 @@ test("the private planes are matched the way the router matches them: any case, 
 });
 
 test("public pages that only share a prefix stay public", () => {
-  for (const path of ["/", "/research/lab", "/laboratory", "/administrator", "/lab-benchmark", "/lab-bench-notes.data"])
+  for (const path of [
+    "/",
+    "/research/lab",
+    "/laboratory",
+    "/administrator",
+    "/lab-benchmark",
+    "/lab-bench-notes.data",
+  ])
     assert.equal(isPrivateSitePath(path), false, path);
 });

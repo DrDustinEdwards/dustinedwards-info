@@ -93,7 +93,10 @@ export function isMediaPath(pathname) {
  */
 export function pagePolicy({ nonce }) {
   return {
-    sources: { img: ["data:"], media: PODCAST_AUDIO_HOSTS.map((host) => `https://${host}`) },
+    sources: {
+      img: ["data:"],
+      media: PODCAST_AUDIO_HOSTS.map((host) => `https://${host}`),
+    },
     nonce: nonce || undefined,
     styleAttributesInline: true,
     cloudflareWebAnalytics: true,
