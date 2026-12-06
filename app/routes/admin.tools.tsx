@@ -241,20 +241,25 @@ export default function AdminTools({ loaderData, actionData }: Route.ComponentPr
         src={
           <Pill variant="outline">{misses.length === 0 ? "none" : `${misses.length} shown`}</Pill>
         }
-        flush={misses.length > 0}
       >
         {misses.length === 0 ? (
           <p>None.</p>
         ) : (
-          <RowList label="Searches that found nothing">
-            {misses.map((miss) => (
-              <Row
-                key={miss.query}
-                title={miss.query}
-                status={<Pill variant="outline">{plural(miss.count, "time")}</Pill>}
-              />
-            ))}
-          </RowList>
+          <>
+            <p>
+              A repeated search is answered from the edge cache for up to a day and reaches the site
+              once, so each count is a floor on how often the search was made.
+            </p>
+            <RowList label="Searches that found nothing">
+              {misses.map((miss) => (
+                <Row
+                  key={miss.query}
+                  title={miss.query}
+                  status={<Pill variant="outline">{plural(miss.count, "time")}</Pill>}
+                />
+              ))}
+            </RowList>
+          </>
         )}
       </Panel>
     </div>
