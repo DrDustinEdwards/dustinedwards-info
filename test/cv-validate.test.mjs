@@ -148,6 +148,15 @@ await test("areas and roles come from the site's lists, and amounts are dollars 
     (await errorsOf("grants", withFirst(GRANT.replace("amount: 10", "amount: 10.001")))).join("\n"),
     /amount must be dollars/,
   );
+  for (const cents of ["19.99", "1.15", "0.07", "8.2"]) {
+    assert.doesNotMatch(
+      (await errorsOf("grants", withFirst(GRANT.replace("amount: 10", `amount: ${cents}`)))).join(
+        "\n",
+      ),
+      /amount must be dollars/,
+      `${cents} is a whole number of cents`,
+    );
+  }
   assert.match(
     (
       await errorsOf("grants", withFirst(GRANT.replace("title: A grant", "title: ' padded '")))

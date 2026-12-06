@@ -379,5 +379,15 @@ describe("the Knowledge Base form", () => {
     ) as { refused: string[] };
     expect(result.refused[0]).toMatch(/is not a file name/);
     expect(await commits()).toHaveLength(0);
+
+    const taken = payload(
+      await entryAction({
+        request: post(entryUrl(), { intent: "duplicate", title: "Copy", slug: SLUG }),
+        params: { slug: SLUG },
+        context: context(),
+      } as never),
+    ) as { refused: string[] };
+    expect(taken.refused).toHaveLength(1);
+    expect(await commits()).toHaveLength(0);
   });
 });

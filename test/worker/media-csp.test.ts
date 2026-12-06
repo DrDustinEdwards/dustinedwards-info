@@ -62,6 +62,9 @@ it.each([
 
   const { response } = await fetchPath(`/media/${key}`);
   expect(response.status).toBe(200);
+  // The property the file exists for: a stored object that is really markup cannot run in the reader's origin.
+  expect(response.headers.get("content-security-policy")).toBe(MEDIA_CSP);
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
 });
 
 it("gives a missing object and a thumbnail request the media policy too", async () => {

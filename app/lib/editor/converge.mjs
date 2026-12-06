@@ -7,19 +7,25 @@ import { errorMessage } from "@dustinedwards/site-runtime/log";
 export const DIVERGENCE_ERROR_NAME = "D1DivergenceError";
 
 /**
- * @param {{ slug: string, commitSha: string, attempts: number, cause?: unknown }} facts
+ * @param {{ slug: string, commitSha: string, attempts: number, cause?: unknown, subject?: string, repair?: string }} facts
  * @returns {string}
  */
-function divergenceMessage({ slug, commitSha, attempts, cause }) {
+function divergenceMessage({
+  slug,
+  commitSha,
+  attempts,
+  cause,
+  subject = `The post "${slug}"`,
+  repair = "run sync_posts, or press Re-render every post on /admin/tools, either of which rebuilds this row from the stored source",
+}) {
   const reason = cause instanceof Error ? cause.message : String(cause ?? "unknown");
   return (
-    `The post "${slug}" WAS saved as revision ${commitSha}, and the database index ` +
+    `${subject} WAS saved as revision ${commitSha}, and the database index ` +
     `could not be updated after ${attempts} attempt(s): ${reason}. ` +
     `Your writing is stored and is not lost. The site will serve the ` +
-    `previous version of this post until the index catches up. ` +
+    `previous version until the index catches up. ` +
     `Do NOT save again; the save already landed and a second save changes nothing. ` +
-    `Repair: run sync_posts, or press Re-render every post on /admin/tools, either of ` +
-    `which rebuilds this row from the stored source.`
+    `Repair: ${repair}.`
   );
 }
 
@@ -34,6 +40,8 @@ function divergenceMessage({ slug, commitSha, attempts, cause }) {
  *   slug: string,
  *   commitSha: string,
  *   attempts?: number,
+ *   subject?: string,
+ *   repair?: string,
  * }} options
  * @returns {Promise<{ ok: true, attempts: number, retried: boolean }>}
  */
@@ -43,6 +51,8 @@ export async function convergeWithRetry({
   slug,
   commitSha,
   attempts = 2,
+  subject,
+  repair,
 }) {
   /** @type {unknown} */
   let last;
@@ -56,7 +66,7 @@ export async function convergeWithRetry({
     }
   }
 
-  const message = divergenceMessage({ slug, commitSha, attempts, cause: last });
+  const message = divergenceMessage({ slug, commitSha, attempts, cause: last, subject, repair });
 
   try {
     await recordDivergence({

@@ -247,15 +247,21 @@ def effective_dir(command, cwd):
 # missing cwd, or an unreadable site root all read as INSIDE, which is the
 # answer that refuses. The old behavior is what a broken parse falls back to.
 site_root = os.environ.get("SITE_ROOT") or ""
-where = effective_dir(cmd, str(d.get("cwd") or ""))
-if not site_root or where is None:
-    outside_site = False
-else:
-    root = normalize(site_root)
+#
+# THE DIRECTORY IS THE ONE IN FORCE WHERE THE ACT STARTS, not the last cd in the
+# string. A cd that comes after the deploy changes where later commands run and
+# nothing about where the deploy ran, so `npm run deploy; cd /tmp` is a deploy
+# in this repo. Only the text before the act is read for a cd.
+def outside_at(pos):
+    where = effective_dir(cmd[:pos], str(d.get("cwd") or ""))
+    if not site_root or where is None:
+        return False
     here = normalize(where)
-    outside_site = here != root and not here.startswith(root + "/")
+    root = normalize(site_root)
+    return here != root and not here.startswith(root + "/")
 
-if not outside_site and re.search(r"(?i)\bnpm\b[^|;&]*\brun\b[^|;&]*\bdeploy\b", cmd):
+npm_deploy = re.search(r"(?i)\bnpm\b[^|;&]*\brun\b[^|;&]*\bdeploy\b", cmd)
+if npm_deploy and not outside_at(npm_deploy.start()):
     sys.exit(5)
 
 # Every wrangler invocation in the string, with the words that follow it up to
@@ -308,9 +314,9 @@ for m in re.finditer(SEGMENT, cmd):
     # belonging to some other command in a compound line cannot license this
     # one. Nothing else here is loosened: without the flag, exit 6 as before.
     dry_run = "--dry-run" in flags
-    if not outside_site and args[0] == "deploy" and not dry_run:
+    if args[0] == "deploy" and not dry_run and not outside_at(m.start()):
         sys.exit(6)
-    if not outside_site and args[0] == "versions" and len(args) > 1 and args[1] == "upload":
+    if args[0] == "versions" and len(args) > 1 and args[1] == "upload" and not outside_at(m.start()):
         sys.exit(7)
     # `wrangler d1 execute <database>`, so the verb is args[1] and the database
     # name is args[2]. This read args[2] for one revision and the replay caught

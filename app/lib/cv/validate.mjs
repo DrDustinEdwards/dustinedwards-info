@@ -122,7 +122,8 @@ function misfit(value, kind) {
       return typeof value === "number" &&
         Number.isFinite(value) &&
         value >= 0 &&
-        Math.round(value * 100) === value * 100
+        // 19.99 * 100 is 1998.9999999999998, so compare with a tolerance rather than for equality.
+        Math.abs(value * 100 - Math.round(value * 100)) < 1e-6
         ? null
         : "must be dollars, zero or more, to the cent";
     case "b":

@@ -302,7 +302,7 @@ curl -X POST "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai-sear
 `instance.json`: `id` `dustinedwards-ask`; `type` `d1`; `source` the D1 database id; `token_id` the account's AI
 Search service token (its Index Engine permission holds D1 Read; list them at `GET .../ai-search/tokens`);
 `source_params.d1` with `query` set to `ASK_INDEX_QUERY` (`app/lib/search/search.server.ts`) and `template`
-`content_only`; `sync_interval` 900; `embedding_model` `@cf/qwen/qwen3-embedding-0.6b`; `index_method` vector and
+`content_only`; `sync_interval` 86400; `embedding_model` `@cf/qwen/qwen3-embedding-0.6b`; `index_method` vector and
 keyword; `fusion_method` `rrf`; `reranking` true; `indexing_options.keyword_tokenizer` `porter`; `score_threshold`
 0.4; and `public_endpoint_params` with `enabled` true, `mcp.disabled` false, `search_endpoint.disabled` false,
 `chat_completions_endpoint.disabled` true and a `rate_limit` of 120 requests a minute. Docs:
@@ -389,8 +389,21 @@ reads nothing. Set one `wrangler secret put` per name in that array:
 
 ```sh
 npx wrangler secret put OPERATOR_TOKEN
+npx wrangler secret put CARREL_SITE_KEY
 npx wrangler secret put SMOKE_TOKEN
+npx wrangler secret put OPENALEX_API_KEY
+npx wrangler secret put PRIMARY_OWNER_EMAIL
+npx wrangler secret put ADMIN_EMAIL
+npx wrangler secret put CO_OWNER_EMAILS
+npx wrangler secret put CAPSID_ACCESS_SYNC_KEY
+npx wrangler secret put ADMIN_IDLE_SECRET
+npx wrangler secret put ALERT_EMAIL
+npx wrangler secret put ANTHROPIC_API_KEY
 ```
+
+Those are the names in the array today; the array wins if they ever differ. The table below describes the two
+this Worker issues itself. `ADMIN_IDLE_SECRET` is minted by the deploy itself. The other eight come from the service that owns each
+one (Carrel, OpenAlex, Capsid, Anthropic) or are the owner's own addresses.
 
 | Secret           | What it is for                                                                          | Where a new one comes from                                                                                                                                                                                                              |
 | ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -475,7 +488,7 @@ npm run build:og -- --remote           # social cards into R2
 npm run build:diagrams                 # mermaid renders into public/diagrams
 ```
 
-Finally, sign in to `/admin/tools` and press **Rebuild the answer index**.
+Finally, sign in to `/admin/tools` and press **Sync the answer index now**.
 
 ---
 
@@ -641,7 +654,7 @@ Checked against the live account or the installed toolchain, not rehearsed:
 
 - Resource names and existence: D1 `dustinedwards`, KV `dustinedwards-app-kv`,
   R2 `dustinedwards-media`, `dustinedwards-og`, `dustinedwards-media-revisions` and
-  `dustinedwards-backups`, AI Search `dustinedwards`, and the queues
+  `dustinedwards-backups`, AI Search `dustinedwards-ask`, and the queues
   `dustinedwards-media-events` and `dustinedwards-media-events-dlq` with each
   bucket's event notification rule. Read from `wrangler d1 list`,
   `kv namespace list`, `r2 bucket list`, `queues list`,

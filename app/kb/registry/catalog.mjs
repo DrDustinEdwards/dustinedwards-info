@@ -21,6 +21,12 @@ export function kindLabel(kind) {
   return singular.charAt(0).toUpperCase() + singular.slice(1);
 }
 
+/** A kind's plural as the registry declares it ("equipment" has no "s"), lower case. @param {string} kind */
+export function kindPlural(kind) {
+  if (kind === "phage") return "phages";
+  return KINDS[kind]?.plural ?? `${kind}s`;
+}
+
 /**
  * One line about an item, read from its own record: what a reader scanning the inventory wants beside the name.
  *

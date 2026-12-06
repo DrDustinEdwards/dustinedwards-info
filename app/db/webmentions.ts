@@ -1,6 +1,6 @@
 // Webmentions: receive, verify and show. Listing, deciding and the retention sweep are the site API's mentions group
 // (app/lib/carrel/mentions-adapter.server.ts), for Carrel and the admin alike.
-import { and, count, desc, eq, exists, inArray } from "drizzle-orm";
+import { and, count, desc, eq, exists, inArray, notInArray } from "drizzle-orm";
 import { posts, webmentions } from "./schema";
 import { getDb, publiclyVisible, isBlogPost } from "./client";
 
@@ -27,8 +27,10 @@ export async function countOpenWebmentions(env: Env): Promise<number> {
 }
 
 /**
- * Writes or resets one (source, target) row, clearing any decision; returns its id.
- * `received_at` is set here: the default applies on insert only.
+ * Writes or resets one (source, target) row and returns its id. A re-send resets a row that is still
+ * open (unverified, pending or failed); an approved or rejected row keeps the owner's decision, because
+ * the endpoint is public and the approved pairs are on the page, so anyone could otherwise un-approve a
+ * mention or reopen a rejected one. `received_at` is set here: the default applies on insert only.
  */
 export async function receiveWebmention(
   env: Env,
@@ -45,6 +47,7 @@ export async function receiveWebmention(
     })
     .onConflictDoUpdate({
       target: [webmentions.sourceUrl, webmentions.targetSlug],
+      setWhere: notInArray(webmentions.status, ["approved", "rejected"]),
       set: {
         status: "unverified",
         receivedAt: now,
@@ -57,9 +60,22 @@ export async function receiveWebmention(
       },
     })
     .returning({ id: webmentions.id });
-  // An upsert always returns its row; none means the write did not land, and a stand-in id would send
-  // the verifier after a row that does not exist.
-  const id = rows[0]?.id;
+  // A decided row is left alone, so the upsert returns nothing for it; its own id goes back, and the
+  // verifier skips a row that is not `unverified`.
+  const id =
+    rows[0]?.id ??
+    (
+      await getDb(env)
+        .select({ id: webmentions.id })
+        .from(webmentions)
+        .where(
+          and(
+            eq(webmentions.sourceUrl, fields.sourceUrl),
+            eq(webmentions.targetSlug, fields.targetSlug),
+          ),
+        )
+        .limit(1)
+    )[0]?.id;
   if (id === undefined) {
     throw new Error(`receiveWebmention: the upsert for ${fields.sourceUrl} returned no row`);
   }

@@ -8,7 +8,7 @@ import type { WebmentionVerifyMessage } from "~/lib/webmention/queue";
 import { handleWebmentionVerify } from "../../workers/webmention-verify";
 
 import { freezeAtWindowStart, routeContext, untilRefused } from "./route-helpers";
-import { seedPost } from "./seed";
+import { seedMention, seedPost } from "./seed";
 import { mentionRow, resetMentions, TARGET, TARGET_SLUG } from "./webmention-fixtures";
 
 /* Every case carries its own client IP: `clientIp` falls back to `unknown` off the edge, so
@@ -372,6 +372,25 @@ describe("/webmention accepts and verifies", () => {
     expect(await deliver()).toEqual(["ack"]);
     expect((await mentionRow(source))?.status).toBe("pending");
   });
+
+  it.each(["approved", "rejected"])(
+    "a re-send of a %s mention keeps the owner's decision",
+    async (status) => {
+      const source = `https://elsewhere.example/decided-${status}`;
+      await seedMention(source, TARGET_SLUG, { status, receivedAt: 1_000, decidedAt: 2_000 });
+      const ctx = createExecutionContext();
+      const response = await webmentionAction({
+        request: wm(form(source, TARGET), { ip: "203.0.113.60" }),
+        context: mentionContext(ctx),
+      } as never);
+      await waitOnExecutionContext(ctx);
+
+      expect(response.status).toBe(202);
+      expect((await mentionRow(source))?.status).toBe(status);
+      expect(await deliver()).toEqual(["ack"]);
+      expect((await mentionRow(source))?.status).toBe(status);
+    },
+  );
 
   it("answers 503 and writes nothing when the queue binding is absent, as on a preview", async () => {
     const source = "https://elsewhere.example/no-queue";

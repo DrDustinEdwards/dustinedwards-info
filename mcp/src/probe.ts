@@ -64,7 +64,14 @@ const text = (value: unknown): string | null =>
 function bodyShape(body: unknown): Record<string, unknown> | null {
   if (!body || typeof body !== "object") return null;
   const b = body as Record<string, unknown>;
-  if ("OVERSIZED" in b || "UNPARSEABLE" in b) return b;
+  // handleProbe builds these two sentinels itself, in fixed words. A client can send the same keys, so only
+  // a value in exactly those words is kept; anything else falls through and loses its arguments like any body.
+  if (typeof b.OVERSIZED === "string" && /^over \d+ bytes$/.test(b.OVERSIZED)) {
+    return { OVERSIZED: b.OVERSIZED };
+  }
+  if (typeof b.UNPARSEABLE === "string" && /^\d+ characters$/.test(b.UNPARSEABLE)) {
+    return { UNPARSEABLE: b.UNPARSEABLE };
+  }
   const params =
     b.params && typeof b.params === "object" ? (b.params as Record<string, unknown>) : null;
   const clientInfo =

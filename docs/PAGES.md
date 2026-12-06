@@ -117,7 +117,7 @@ change (a path in the registry, then a file), which goes through a build.
 - `app/lib/pages/invariants.mjs`, the rules that used to be CI tests reading the files: each calculator
   page states what its calculator prints, the tools index and the FAQ link every calculator, the FAQ's
   lysate-per-plate sum, the phage table (every phage in the record's order, six columns, a PhagesDB link
-  only at a verified record, a `###` section per phage), and the named software pages (their name sections,
+  only at a verified record, no per-phage sections), and the named software pages (their name sections,
   the Capsid Portal sentence, the Carrel page naming neither its address nor its repository).
 
 `app/lib/pages/links.mjs` then judges the internal links against what D1 holds: a link into the Research,

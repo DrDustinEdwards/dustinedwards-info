@@ -21,6 +21,11 @@ const cases = [
   ["npx wrangler versions upload", 2],
   ["npx wrangler deploy --dry-run", 0],
   ["cd ../elsewhere && npm run deploy", 0],
+  // A cd after the deploy does not move the deploy.
+  ["npm run deploy; cd /tmp", 2],
+  ["npm run deploy && cd ..", 2],
+  ["npx wrangler deploy; cd ../elsewhere", 2],
+  ["npx wrangler versions upload && cd /tmp", 2],
   ["cd $NOPE_UNSET_VAR && npm run deploy", 2],
   ["cd && npm run deploy", 2],
   [`npx wrangler d1 execute dustinedwards --remote --command "SELECT 1;"`, 0],
