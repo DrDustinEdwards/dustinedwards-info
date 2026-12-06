@@ -22,8 +22,18 @@ set -u
 cd "$(dirname "$0")/.." || exit 2
 
 SNAP="$(mktemp -d)"
+
+# The real wrangler.jsonc is gitignored (live KV ids), so a fresh clone has only the example. Eight plants edit the
+# real file, so without one they would edit nothing and report MISSED for the wrong reason. Make a stand-in from
+# the example and take it away again when the run ends, leaving the tree as it was found.
+MADE_CONFIG=0
+if [ ! -f wrangler.jsonc ]; then
+  cp wrangler.jsonc.example wrangler.jsonc || exit 2
+  MADE_CONFIG=1
+fi
+
 # An interrupt must put the files back before the snapshot goes, or a planted violation stays in the tree.
-trap '[ -f "$SNAP/src/tools.ts" ] && restore; rm -rf "$SNAP"' EXIT
+trap '[ -f "$SNAP/src/tools.ts" ] && restore; [ "$MADE_CONFIG" = 1 ] && rm -f wrangler.jsonc; rm -rf "$SNAP"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
