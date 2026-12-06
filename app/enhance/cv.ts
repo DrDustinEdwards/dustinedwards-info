@@ -106,7 +106,7 @@ export default function start(): void {
     const fragment = document.createDocumentFragment();
     for (const group of groupEntries(facts, sort)) {
       const section = h("section", { class: "cv-group", "data-cv-group": group.key });
-      section.append(
+      section.appendChild(
         h(
           "h2",
           { class: "cv-group-title" },
@@ -118,7 +118,7 @@ export default function start(): void {
       if (note) section.appendChild(note);
       for (const part of group.parts) {
         const wrap = h("div", { class: "cv-part", "data-cv-part": part.key });
-        if (part.heading) wrap.append(h("h3", { class: "cv-part-title" }, part.heading));
+        if (part.heading) wrap.appendChild(h("h3", { class: "cv-part-title" }, part.heading));
         const list = h("ol", { class: "cv-list cap-timeline" });
         for (const id of part.ids) {
           const li = items.get(id);
