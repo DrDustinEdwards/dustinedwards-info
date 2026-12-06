@@ -14,7 +14,21 @@ import { PODCAST_AUDIO_HOSTS } from "../app/lib/podcast/feed.mjs";
  * @returns {boolean}
  */
 function isAdminPath(pathname) {
-  return pathname === "/admin" || pathname.startsWith("/admin/");
+  const path = routedPath(pathname);
+  return path === "/admin" || path.startsWith("/admin/");
+}
+
+/**
+ * The path as the router reads it. React Router matches case-insensitively and answers a page's data request at its
+ * path plus `.data`, so `/LAB-BENCH` and `/lab-bench.data` reach the private routes. Compared raw, they would take the
+ * public, cacheable path instead of the private one.
+ *
+ * @param {string} pathname
+ * @returns {string}
+ */
+function routedPath(pathname) {
+  const lower = pathname.toLowerCase();
+  return lower.endsWith(".data") ? lower.slice(0, -".data".length) : lower;
 }
 
 /**
@@ -25,7 +39,8 @@ function isAdminPath(pathname) {
  * @returns {boolean}
  */
 function isLabPath(pathname) {
-  return pathname === LAB_BENCH_PATH || pathname.startsWith(`${LAB_BENCH_PATH}/`);
+  const path = routedPath(pathname);
+  return path === LAB_BENCH_PATH || path.startsWith(`${LAB_BENCH_PATH}/`);
 }
 
 /**
