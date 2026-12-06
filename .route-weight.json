@@ -1,7 +1,11 @@
 {
   "linked_css": true,
   "enforce": true,
-  "budget_bytes": 328000,
+  "budget_bytes": 170000,
+  "signed_in": [
+    "routes/admin",
+    "routes/workspace"
+  ],
   "baseline": {
     "measured_at": "5f09a80",
     "routes": {
