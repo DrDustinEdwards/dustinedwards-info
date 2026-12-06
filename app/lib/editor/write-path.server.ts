@@ -21,8 +21,8 @@ export type WriteDecision =
   | { action: "commit"; commitSha: string; blobShas: Record<string, string | null> };
 
 /**
- * A file byte-identical to the committed one is never committed (the commit would be empty and still start
- * CI and a deploy). If D1 already holds this file's row the save stops there; if not, the caller rewrites
+ * A file byte-identical to the stored one is never written again (a new source_revisions row would record no
+ * change; a content save starts no CI run). If D1 already holds this file's row the save stops there; if not, the caller rewrites
  * the row from the file without a commit.
  *
  * @param existing the committed file, or null when the path is new

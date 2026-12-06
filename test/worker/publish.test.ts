@@ -235,7 +235,7 @@ describe("savePost", () => {
 
     expect((error as Error).name).toBe(DIVERGENCE_ERROR_NAME);
     expect((error as Error).message).toContain("diverged");
-    expect((error as Error).message).toContain("Do NOT save again");
+    expect((error as Error).message).toContain("only rewrites the derived row");
 
     expect(await source(postPath("diverged"))).toBe(raw);
     expect(await countRows("posts", "WHERE slug = ?1", "diverged")).toBe(0);

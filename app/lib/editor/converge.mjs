@@ -24,7 +24,8 @@ function divergenceMessage({
     `could not be updated after ${attempts} attempt(s): ${reason}. ` +
     `Your writing is stored and is not lost. The site will serve the ` +
     `previous version until the index catches up. ` +
-    `Do NOT save again; the save already landed and a second save changes nothing. ` +
+    `The save already landed, so there is no need to write it again; saving the same text once more ` +
+    `only rewrites the derived row, with no new revision, and repeats this failure while the fault lasts. ` +
     `Repair: ${repair}.`
   );
 }

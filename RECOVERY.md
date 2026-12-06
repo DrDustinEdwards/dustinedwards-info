@@ -105,7 +105,7 @@ match into a spurious one-object mismatch.
 new numbered file; never edit an applied one.
 
 `0001_init.sql` seeds a stale `settings` row for `llms.txt`. The source of truth
-is the tracked file `content/llms.txt`; `sync:content` writes the row from it, so
+is D1's `source_files` copy of `content/llms.txt` (the tracked file is its seed); `sync:content` writes the row from it, so
 the seed is overwritten by step 9 below, and `check:content` fails if the
 two ever disagree.
 
@@ -470,15 +470,18 @@ the first deploy goes is Dustin's decision.
 ## 9. Content and search
 
 ```sh
-npm run build:content                  # regenerate the artifact from content/posts
+node scripts/pull-sources.mjs --remote  # first: D1's source_files over the checkout (sync refuses a checkout that is not D1's source)
+npm run build:content                  # regenerate the artifact from the checkout's content/
 npm run sync:content -- --remote       # posts, the llms.txt row, both FTS indexes
+node scripts/pull-sources.mjs --restore # then put the checkout back as git has it
 npm run check:content -- --remote      # gate: every post validates, and the llms.txt row matches content/llms.txt
 ```
 
 `sync:content` writes three things: the posts and their tags, the `llms.txt`
 settings row from `content/llms.txt`, and the search index. The `llms.txt` row is
-**derived**, exactly like the post rows: the tracked file is the source of truth
-and the row is overwritten from it on every sync, including over the stale seed
+**derived**, exactly like the post rows: D1's `source_files` copy of
+`content/llms.txt` is the source of truth (the tracked file is its seed), and the
+row is overwritten from it on every sync, including over the stale seed
 `0001_init.sql` leaves behind.
 
 Then, optionally, the derived assets:
@@ -601,9 +604,12 @@ the difference.
 
 ### Recovered, from markdown
 
-**Posts, tags and the search index.** `content/posts/*.md` is the source of
-truth and the only committed form; `content/generated/posts.json` is a
-gitignored local build product `build:content` writes. `sync:content` rewrites
+**Posts, tags and the search index.** D1's `source_files` is the source of
+truth; `content/posts/*.md` in the repository is only its seed, and Carrel's
+saves live in D1 alone. Pull D1's files over the checkout first
+(`node scripts/pull-sources.mjs --remote`); `sync:content` refuses a checkout
+that is not D1's source. `content/generated/posts.json` is a gitignored local
+build product `build:content` writes. `sync:content` rewrites
 `posts`, `post_tags`, `search_docs` and both FTS5 indexes from it
 (run `build:content` first). Inside the Worker the same rebuild is
 `regenerateAllFromRepo`, reachable as the admin's "Regenerate all" and as

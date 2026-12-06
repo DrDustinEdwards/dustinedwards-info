@@ -41,8 +41,8 @@ import { siteAssetStatus } from "~/lib/media/rebuild.server";
 import { cachedVerdict } from "~/lib/health/verdict-cache.server";
 
 /**
- * The two sides the content-drift comparison reads: the repository's post files with their blob
- * shas, and D1's rows with the sha each was rendered from. The health check and sync_posts both
+ * The two sides the content-drift comparison reads: the post files' source (D1's `source_files`, with the blob
+ * sha of each) and D1's rendered rows with the sha each was rendered from. The health check and sync_posts both
  * read them here, so they cannot compare different things.
  */
 export async function readContentSides(env: Env) {

@@ -18,7 +18,7 @@
  *                          every capture (a KV write anyone can trigger) metered per address.
  *   probe-kv               its /health check, warn level.
  *
- * Access rather than the site's Better Auth, so a change to the site's Google project cannot affect operator access.
+ * Operator access and the site's own sign-in both go through Cloudflare Access (the site's Better Auth was dropped in migration 0026).
  */
 
 import OAuthProvider from "@cloudflare/workers-oauth-provider";
