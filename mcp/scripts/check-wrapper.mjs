@@ -54,7 +54,7 @@ for (const f of files) {
 
 // The Access sign-in host is built from the ACCESS_TEAM_DOMAIN var, so no
 // login host appears as a literal. The operator API is reached through the
-// OPERATOR_API_URL var rather than a literal, so a hardcoded app URL fails here.
+// SITE service binding and SITE_ORIGIN, so a hardcoded app URL fails here.
 const ALLOWED_HOSTS = ["tool-call-log.invalid"];
 // Addresses this Worker names and never fetches, matched as whole literals so the
 // host stays unallowed anywhere else: the Origin it admits, and the serverInfo
@@ -100,7 +100,7 @@ check(
 
 const toolsText = readFileSync(join(SRC, "tools.ts"), "utf8");
 /*
- * THE SIX TOOLS (capsid/research/design-mcp-servers.md section 6). Whole jobs,
+ * THE FIVE TOOLS (capsid/research/design-mcp-servers.md section 6). Whole jobs,
  * each prefixed dei_, with no post tools (Carrel owns
  * writing, rule 11) and the mention tools too (Carrel moderates every site's
  * webmentions: carrel_review_mentions, carrel_decide_mention).

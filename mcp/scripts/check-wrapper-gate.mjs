@@ -40,7 +40,8 @@ export function readJsonc(path) {
 }
 
 function sourceFiles() {
-  return readdirSync(SRC)
+  return readdirSync(SRC, { recursive: true })
+    .map(String)
     .filter((f) => f.endsWith(".ts"))
     .map((f) => ({ name: f, text: readFileSync(join(SRC, f), "utf8") }));
 }
@@ -114,5 +115,3 @@ if (configSource.which === "wrangler.jsonc" && existsSync(join(ROOT, "wrangler.j
 }
 
 // A. Bindings are an allowlist, derived from the config rather than restated.
-
-// Any of these would give the wrapper a second route to app data, which is the

@@ -22,7 +22,10 @@ set -u
 cd "$(dirname "$0")/.." || exit 2
 
 SNAP="$(mktemp -d)"
-trap 'rm -rf "$SNAP"' EXIT
+# An interrupt must put the files back before the snapshot goes, or a planted violation stays in the tree.
+trap '[ -f "$SNAP/src/tools.ts" ] && restore; rm -rf "$SNAP"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 FILES="src/tools.ts src/api-client.ts src/mcp-handler.ts src/index.ts src/auth.ts wrangler.jsonc wrangler.jsonc.example"
 
@@ -87,7 +90,7 @@ python3 -c "
 p='src/tools.ts'; s=open(p,encoding='utf-8').read()
 s=s.replace('    name: \"dei_check_publications\",','    name: \"check_publications\",',1)
 open(p,'w',encoding='utf-8',newline='').write(s)"
-expect_fail "2. tool renamed away from the seven dei_ tools"
+expect_fail "2. tool renamed away from the five dei_ tools"
 
 # 3. The API-leg credential read from a second module.
 python3 -c "

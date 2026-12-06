@@ -1,9 +1,9 @@
 # The Knowledge Base: design
 
-Job job_898286365026 (it replaces job_07897d6982f5, whose six points all stand). A design, written before any of it is
-built: it says what the Knowledge Base is, what each finding of the seat's research
+Job job_898286365026 (it replaces job_07897d6982f5, whose six points all stand). A design, written before the build and kept
+up to date as it lands (the steps below are marked Done): it says what the Knowledge Base is, what each finding of the seat's research
 (`dustinedwards/research/knowledge-base-flagship.md`) becomes, the order of the build, and what Dustin decides first.
-Nothing here is built yet. Where the repo and this document disagree after the build starts, the build changes this
+Where the repo and this document disagree after the build starts, the build changes this
 document in the same pull request.
 
 It builds on what exists and redesigns none of it: one procedure format with three profiles, versions and frozen

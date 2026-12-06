@@ -1,7 +1,7 @@
 /**
  * The API LEG: wrapper to app. The ONLY way this Worker reaches the publish machinery: every tool call becomes
  * authenticated HTTP to /api/operator on the dustinedwards Worker, where the validators, first-publish policy,
- * Git Data commit, D1 sync and AI index sync live. Nothing here interprets a rule, and it must never learn.
+ * source write, D1 sync and AI index sync live. Nothing here interprets a rule, and it must never learn.
  *
  * It goes over the `SITE` service binding: a public URL is a needless internet hop and, on this zone, the
  * same-zone Worker-to-Worker fetch that answers Cloudflare error 1042. A service binding is still HTTP, with the

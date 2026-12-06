@@ -178,7 +178,7 @@ real handler and tools with only the client leg and the limiter removed. It is a
 Considered and deliberately excluded until a measured need exists.
 
 - **MCP Apps** (SEP-1865). A publish wrapper has no UI to host.
-- **Tasks** (SEP-2663). The longest operation here is one commit.
+- **Tasks** (SEP-2663). The longest operation here is one operator API call.
 - **MRTR / `input_required`** (SEP-2322). Policy decisions belong to the API and
   to the human.
 - **Resources and Prompts primitives.** A second surface with no second caller.

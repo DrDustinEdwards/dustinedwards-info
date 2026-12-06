@@ -1,7 +1,7 @@
 # RUNBOOK.md
 
 For Dustin, alone, at 2am. Plain words, exact commands, no reading required
-first. Every command runs in PowerShell from the repo root.
+first. Commands run in PowerShell from the repo root; the few marked `sh` are shell.
 
 **This is not RECOVERY.md.** That one rebuilds the whole account from nothing
 and takes an afternoon. This one gets a broken site working again and takes
@@ -107,8 +107,9 @@ deploy until morning, run `gh variable set AUTO_DEPLOY --body off` first, and
 ## 3. Rebuild D1 from git
 
 Use this when the CONTENT is wrong: a post missing, a stale render, search
-returning nothing. D1 is a derived store; the repository is the
-source, so rebuilding is safe and repeatable rather than a last resort.
+returning nothing. The content's source is D1's `source_files` (docs/PUBLISHING.md), not the checkout: Carrel saves there, so
+a checkout can be behind. Pull first (`node scripts/pull-sources.mjs --remote`), then rebuild. Rebuilding the
+rendered rows from the pulled files is safe and repeatable rather than a last resort.
 
 **First, just ask it to converge.** The health check does this by itself every
 fifteen minutes, so if content drift is the problem it may already be repairing:
@@ -146,6 +147,7 @@ curl.exe -s -X POST https://dustinedwards.dustin-edwards.workers.dev/api/operato
 slug:
 
 ```powershell
+node scripts/pull-sources.mjs --remote   # D1's files over the checkout, so the sync sees what Carrel saved
 npm run sync:content -- --remote
 ```
 
@@ -239,8 +241,12 @@ backup. Measured 2026-09-08 by the export drill.
 Empty children before parents:
 
 ```powershell
-npx wrangler d1 execute dustinedwards --remote --command "DELETE FROM webmentions; DELETE FROM verification; DELETE FROM settings; DELETE FROM session; DELETE FROM search_docs; DELETE FROM post_tags; DELETE FROM tags; DELETE FROM posts; DELETE FROM media_refs; DELETE FROM media; DELETE FROM account; DELETE FROM \"user\";"
+$empty = (node scripts/restore-order.mjs --reverse) | ForEach-Object { "DELETE FROM `"$_`";" }
+npx wrangler d1 execute dustinedwards --remote --command ($empty -join " ")
 ```
+
+`scripts/restore-order.mjs` reads the tables and their foreign keys from `drizzle/`, so the list is
+never kept by hand. `--reverse` is children first.
 
 Never `DELETE FROM` a search index (`search_identity` or
 `search_prose`). The per-table backup rule: the repair there is `('rebuild')`, which is
@@ -248,17 +254,15 @@ step 4.
 
 **3. Load the tables back, IN ONE FILE, PARENTS FIRST.**
 
-Do not load them in alphabetical order. `account` references `user` and
-`post_tags` references `posts` and `tags`, and alphabetically every child comes
-before its parent. Wrangler splits a `--file` across more than one transaction
+Do not load them in alphabetical order. `post_tags` references `posts` and `tags`,
+and alphabetically a child can come before its parent. Wrangler splits a `--file` across more than one transaction
 and `PRAGMA defer_foreign_keys` resets at each commit, so deferring does not
 save you. Order does. Measured 2026-09-08, twice, by the export drill failing
 both other ways first.
 
 ```powershell
 $dir = "<DIR>"
-$order = "user","account","media","media_refs","posts","tags","post_tags",
-         "search_docs","session","settings","verification","webmentions"
+$order = node scripts/restore-order.mjs   # parents first, from drizzle/
 Remove-Item "$dir\_restore.sql" -ErrorAction Ignore
 $order | ForEach-Object {
   if (Test-Path "$dir\$_.sql") { Get-Content "$dir\$_.sql" | Add-Content -Encoding utf8 "$dir\_restore.sql" }
@@ -281,8 +285,8 @@ rewrites such a row as the `INSERT` plus `UPDATE ... SET col = col || '...'` sta
 the rest, and throws, naming the statement, if one cannot be cut. Found 2026-10-04 by
 the export drill, which failed with `statement too long: SQLITE_TOOBIG` and restored 0 posts.
 
-That order is parents before children. If a migration adds a relation, derive
-it again from the `REFERENCES` clauses in `drizzle/` rather than trusting this snippet.
+That order is parents before children, and `restore-order.mjs` derives it again from the
+`REFERENCES` clauses in `drizzle/` each time, so a new migration is covered.
 
 wrangler asks you to confirm. **Read the database name in that prompt before you
 say yes.** This is the one moment in this runbook where a typo is unrecoverable.
@@ -291,7 +295,7 @@ say yes.** This is the one moment in this runbook where a typo is unrecoverable.
 `DELETE FROM` any of them:
 
 ```powershell
-npx wrangler d1 execute dustinedwards --remote --command "INSERT INTO posts_fts (posts_fts) VALUES ('rebuild'); INSERT INTO search_identity (search_identity) VALUES ('rebuild'); INSERT INTO search_prose (search_prose) VALUES ('rebuild');"
+npx wrangler d1 execute dustinedwards --remote --command "INSERT INTO search_identity (search_identity) VALUES ('rebuild'); INSERT INTO search_prose (search_prose) VALUES ('rebuild');"
 ```
 
 **5. Converge from the repository** so the rendered bodies match the markdown:
