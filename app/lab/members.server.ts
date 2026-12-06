@@ -2,8 +2,9 @@
  * /lab-bench/members: every change to the lab's sign-in list (docs/KNOWLEDGE-BASE.md step 5). Every rule is
  * site-runtime's `checkChange`, and every post is re-checked here against the person's row as it is now: the page
  * offering an action is never permission to take it. Each change is one batch (the row and its member_audit row),
- * Cloudflare Access is not managed from here: Capsid's access-sync route is gone, so the lab's Access list is changed by
- * hand and each result line says so.
+ * The `members` rows are the one allow list: the lab's Access application only proves who is asking (it admits everyone
+ * with a login), and the workspace refuses a person with no active row (app/lab/actor.server.ts), so no change here
+ * touches Access.
  */
 
 import { isEmail } from "@dustinedwards/site-runtime/email";
@@ -43,9 +44,9 @@ function refused(text: string): MembersActionData {
   return { result: { ok: false, text } };
 }
 
-/** A done change's result line, which never says more than was done: Cloudflare Access is changed by hand. */
+/** A done change's result line: the change is the whole of it, since the roster is what lets a person in. */
 function done(text: string): MembersActionData {
-  return { result: { ok: true, text: `${text} Cloudflare Access is not changed from here.` } };
+  return { result: { ok: true, text } };
 }
 
 function rulesFor(env: Env, terms: string[], nowMs: number) {

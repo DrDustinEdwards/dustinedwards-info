@@ -54,16 +54,15 @@ export default function LabMembers({ loaderData, actionData }: Route.ComponentPr
   return (
     <>
       <PageHead title="Members" />
-      <Banner tone="info" title="Cloudflare Access is changed by hand">
-        Adding or removing a person here changes who this site lets in. It does not change the
-        lab&apos;s Cloudflare Access list: allow or remove the same email there too.
+      <Banner tone="info" title="This list is the lab's sign-in list">
+        Adding or removing a person here changes who this site lets in, on their next request.
+        Nothing else needs changing.
       </Banner>
       {confirm ? (
         <Panel title={`Remove ${confirm.name}?`}>
           <p>
-            They are refused on their next request. Remove their email from the lab&apos;s
-            Cloudflare Access list by hand. Their row stays, marked removed, so their runs and edits
-            keep their name.
+            They are refused on their next request. Their row stays, marked removed, so their runs
+            and edits keep their name.
           </p>
           <Form method="post" reloadDocument>
             <input type="hidden" name="intent" value="remove" />
