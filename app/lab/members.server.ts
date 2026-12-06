@@ -2,7 +2,8 @@
  * /lab-bench/members: every change to the lab's sign-in list (docs/KNOWLEDGE-BASE.md step 5). Every rule is
  * site-runtime's `checkChange`, and every post is re-checked here against the person's row as it is now: the page
  * offering an action is never permission to take it. Each change is one batch (the row and its member_audit row),
- * then one Access sync (app/lab/access-sync.server.ts) whose answer lands on the audit row.
+ * Cloudflare Access is not managed from here: Capsid's access-sync route is gone, so the lab's Access list is changed by
+ * hand and each result line says so.
  */
 
 import { isEmail } from "@dustinedwards/site-runtime/email";
@@ -26,12 +27,9 @@ import {
   type MemberAuditRow,
 } from "~/db/members";
 import { labRules } from "./actor.server";
-import { syncAccess } from "./access-sync.server";
 import { field, isDate } from "./forms.mjs";
 import { canEditTerms, titleLabel } from "./titles.mjs";
 import { NO_TERMS, safeDefault, titleOf } from "./members-page.server";
-
-type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 type MembersResult = { ok: boolean; text: string };
 
@@ -45,19 +43,9 @@ function refused(text: string): MembersActionData {
   return { result: { ok: false, text } };
 }
 
-/** The sync's answer appended to a done change, so the result line never says more than Cloudflare has. */
-async function withSync(
-  env: Env,
-  nowMs: number,
-  done: string,
-  fetchImpl?: Fetch,
-): Promise<MembersActionData> {
-  const outcome = await syncAccess(env, nowMs, fetchImpl);
-  if (outcome.ok)
-    return { result: { ok: true, text: `${done} Cloudflare Access matches the list.` } };
-  return {
-    result: { ok: true, text: `${done} Cloudflare Access does not match yet: ${outcome.error}` },
-  };
+/** A done change's result line, which never says more than was done: Cloudflare Access is changed by hand. */
+function done(text: string): MembersActionData {
+  return { result: { ok: true, text: `${text} Cloudflare Access is not changed from here.` } };
 }
 
 function rulesFor(env: Env, terms: string[], nowMs: number) {
@@ -70,18 +58,11 @@ export async function membersAction(
   actor: Actor,
   form: FormData,
   nowMs: number,
-  fetchImpl?: Fetch,
 ): Promise<MembersActionData> {
   const intent = field(form, "intent");
   if (intent === "set_terms") return setTerms(env, actor, field(form, "terms"), nowMs);
   if (!can(actor, MANAGE_MEMBERS)) return refused("You do not manage people here.");
-  if (intent === "retry") {
-    const outcome = await syncAccess(env, nowMs, fetchImpl);
-    return outcome.ok
-      ? { result: { ok: true, text: "Cloudflare Access matches the list." } }
-      : refused(outcome.error);
-  }
-  if (intent === "review") return review(env, actor, form, nowMs, fetchImpl);
+  if (intent === "review") return review(env, actor, form, nowMs);
 
   const terms = await listTerms(env);
   const rules = rulesFor(env, terms, nowMs);
@@ -117,12 +98,7 @@ export async function membersAction(
       actor.email,
       audit(actor, "add", email, existing, after, nowMs),
     );
-    return withSync(
-      env,
-      nowMs,
-      `Added ${after.name || email} as ${titleLabel(titleId)}.`,
-      fetchImpl,
-    );
+    return done(`Added ${after.name || email} as ${titleLabel(titleId)}.`);
   }
 
   const email = field(form, "email").toLowerCase();
@@ -149,7 +125,7 @@ export async function membersAction(
       actor.email,
       audit(actor, "change_title", email, target, after, nowMs, reason),
     );
-    return withSync(env, nowMs, `${who} is now ${title.label}.`, fetchImpl);
+    return done(`${who} is now ${title.label}.`);
   }
 
   if (intent === "renew") {
@@ -164,7 +140,7 @@ export async function membersAction(
       actor.email,
       audit(actor, "renew", email, target, after, nowMs),
     );
-    return withSync(env, nowMs, `Renewed ${who} until ${endDate}.`, fetchImpl);
+    return done(`Renewed ${who} until ${endDate}.`);
   }
 
   if (intent === "remove") {
@@ -178,7 +154,7 @@ export async function membersAction(
       actor.email,
       audit(actor, "remove", email, target, after, nowMs),
     );
-    return withSync(env, nowMs, `Removed ${who}.`, fetchImpl);
+    return done(`Removed ${who}.`);
   }
 
   return refused(`Unknown action: ${intent || "none"}.`);
@@ -207,16 +183,19 @@ function audit(
   nowMs: number,
   reason?: string,
 ): MemberAuditRow {
-  return auditRow({ actor, action, email, before, after, nowMs, ...(reason ? { reason } : {}) });
+  // No Access sync runs, so the row never waits on Cloudflare.
+  return {
+    ...auditRow({ actor, action, email, before, after, nowMs, ...(reason ? { reason } : {}) }),
+    cloudflare: "not_needed",
+  };
 }
 
-/** The term review: Keep renews to the next term end, Remove removes; one batch, one sync. */
+/** The term review: Keep renews to the next term end, Remove removes; one batch. */
 async function review(
   env: Env,
   actor: Actor,
   form: FormData,
   nowMs: number,
-  fetchImpl?: Fetch,
 ): Promise<MembersActionData> {
   const terms = await listTerms(env);
   const rules = rulesFor(env, terms, nowMs);
@@ -273,16 +252,18 @@ async function review(
     return refused(
       notDone.length ? notDone.join(" ") : "Nothing was answered, so nothing changed.",
     );
-  await writeMemberChanges(env, changes);
+  await writeMemberChanges(
+    env,
+    changes.map((c) => ({ ...c, audit: { ...c.audit, cloudflare: "not_needed" as const } })),
+  );
   const kept = changes.filter((c) => c.audit.action === "review_keep").length;
-  const done = `Review saved: ${kept} kept, ${changes.length - kept} removed.${notDone.length ? ` Not done: ${notDone.join(" ")}` : ""}`;
-  return withSync(env, nowMs, done, fetchImpl);
+  const saved = `Review saved: ${kept} kept, ${changes.length - kept} removed.${notDone.length ? ` Not done: ${notDone.join(" ")}` : ""}`;
+  return done(saved);
 }
 
 /**
  * The Semester end dates line: the Primary Owner and Owners only. Dates separated by commas or spaces, each a real
- * YYYY-MM-DD; the list replaces the old one, with a member_audit row holding both. No Access sync: a term date
- * changes no one's access today.
+ * YYYY-MM-DD; the list replaces the old one, with a member_audit row holding both. A term date changes no one's access today.
  */
 async function setTerms(
   env: Env,

@@ -24,12 +24,6 @@ declare global {
      */
     PRIMARY_OWNER_EMAIL?: string;
     /**
-     * This site's Capsid agent key, holding the write grant on the `dustinedwards` namespace, for POST
-     * /ops/access-sync only: Capsid holds the Cloudflare token and writes the lab's Access group. Optional by
-     * contract: absent, /lab-bench/members still records every change and says the allow list was not touched.
-     */
-    CAPSID_ACCESS_SYNC_KEY?: string;
-    /**
      * Where the daily publication check mails a new DOI (app/lib/publications/notify.server.ts), through the EMAIL
      * binding. A secret for the same reason as PRIMARY_OWNER_EMAIL; it must be a verified Email Routing destination.
      * Optional by contract: absent, the check-publications job fails and says so.

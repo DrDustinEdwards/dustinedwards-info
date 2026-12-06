@@ -439,10 +439,8 @@ Set it up once, in the Cloudflare dashboard (Zero Trust):
 5. **The tag.** In the application's Overview, copy the Application Audience (AUD) tag into
    `ACCESS_LAB_AUD` in `wrangler.jsonc.example` (the tag is public, like `ACCESS_AUD`) and merge, which deploys. Check: an unsigned `curl -sI https://dustinedwards.info/lab-bench`
    answers 302 to `dustinedwards.cloudflareaccess.com`.
-6. **The sync.** Pin the group in Capsid's `access_sync_groups` (the insert in Capsid
-   `migrations/0040_access_sync_groups.sql`, namespace `dustinedwards`, name `lab-members`), and set
-   `CAPSID_ACCESS_SYNC_KEY` on this Worker. Until then `/lab-bench/members` records each change and says
-   Access was not touched; add or remove the email in `lab-members` by hand.
+6. **The list is by hand.** Capsid's `/ops/access-sync` was removed on 2026-10-31, so `/lab-bench/members`
+   records each change and says Access was not touched; add or remove the email in `lab-members` yourself.
 
 ## 6. Where the logs are
 
