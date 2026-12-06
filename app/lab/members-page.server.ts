@@ -73,7 +73,7 @@ function personRow(actor: Actor, row: MemberRow, terms: string[], nowMs: number)
     title: titleLabel(row.title),
     endDate: row.end_date,
     status,
-    // The lab's Access list is changed by hand, so no change waits on Cloudflare.
+    // The roster is the one allow list, so no change waits on anything outside this site.
     sync: "ready",
     manageable: manages(actor, row),
     renewTo: renewable && title ? safeDefault(title, terms, nowMs, row.end_date) : null,

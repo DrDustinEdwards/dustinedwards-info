@@ -360,7 +360,7 @@ describe("who may manage whom", () => {
 });
 
 describe("each change and its audit row", () => {
-  it("adds a Lab worker to the term's end, audits it, and says Access is not changed from here", async () => {
+  it("adds a Lab worker to the term's end, audits it, with nothing left to do in Access", async () => {
     const out = await membersAction(
       testEnv,
       await actor(MANAGER),
@@ -374,7 +374,7 @@ describe("each change and its audit row", () => {
       NOW,
     );
     expect(out.result?.ok).toBe(true);
-    expect(out.result?.text).toContain("Cloudflare Access is not changed from here.");
+    expect(out.result?.text).not.toContain("Cloudflare");
     expect(await memberRow("sam@example.org")).toMatchObject({
       title: "lab_worker",
       end_date: "2026-12-18",
