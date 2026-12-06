@@ -405,7 +405,8 @@ describe("each change and its audit row", () => {
       new URL(`${SITE_ORIGIN}/lab-bench/members`),
       NOW,
     );
-    expect(page.people.people.find((p) => p.email === WORKER)).toMatchObject({ sync: "ready" });
+    // The roster is the one allow list: a row carries no Cloudflare sync state.
+    expect(page.people.people.find((p) => p.email === WORKER)).not.toHaveProperty("sync");
   });
 
   it("asks before a removal, then removes and keeps the row", async () => {
