@@ -129,6 +129,8 @@ export function meta({ loaderData }: Route.MetaArgs) {
     path,
     pageType: "CollectionPage",
     trail: [["Writing", "/writing"]],
+    /* A tag or year that matches no post (`?tag=bogus`) is an empty page, not one worth indexing. */
+    noindex: Boolean(loaderData?.activeTag || loaderData?.activeYear) && loaderData?.total === 0,
   });
 }
 
