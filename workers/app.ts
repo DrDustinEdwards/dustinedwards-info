@@ -43,6 +43,9 @@ const site = defineSite<Env>({
   name: "Dustin Edwards",
   serverBuild: () => import("virtual:react-router/server-build"),
   mode: import.meta.env.MODE,
+  // Every HTML page leaves with no-transform, so the edge edits none and each keeps its ETag; a public page writes the
+  // Web Analytics beacon and the Search for Agents lines itself (app/root.tsx).
+  untransformedPages: true,
   // Every /media response, whatever its type: stored bytes are never a page of this site, so they carry UPLOAD_HEADERS'
   // sandboxed default-src 'none' (an SVG or an HTML body cannot run as the site), which pageSecurity leaves alone as the
   // route's own. TRAP: `sandbox` breaks Chrome's built-in PDF viewer; no PDF is served from /media, and one must never be.

@@ -23,8 +23,9 @@ const freshPath = (base: string) => `${base}?case=${(counter += 1)}`;
 
 describe("the gateway's wire policy", () => {
   it("leaves a COOKIELESS reader on the shared string, so the platform stores it", async () => {
+    // Every HTML page leaves with no-transform (untransformedPages), added at the exit: what is stored keeps the shared string.
     const response = await fetchThrough(new Request(`${ORIGIN}${freshPath(STUB_PATHS.page)}`));
-    expect(response.headers.get("cache-control")).toBe(SHARED_CACHE_CONTROL);
+    expect(response.headers.get("cache-control")).toBe(`${SHARED_CACHE_CONTROL}, no-transform`);
     expect(response.headers.get("cache-tag")).toBeTruthy();
   });
 
@@ -35,11 +36,11 @@ describe("the gateway's wire policy", () => {
     const cookied = await fetchThrough(
       new Request(`${ORIGIN}${path}`, { headers: { cookie: "theme=dark; _ga=GA1.1.99.99" } }),
     );
-    expect(cookied.headers.get("cache-control")).toBe("private, no-store");
+    expect(cookied.headers.get("cache-control")).toBe("private, no-store, no-transform");
 
     /* A cookieless request to the same path is untouched: the cookie decides, not the route. */
     const bare = await fetchThrough(new Request(`${ORIGIN}${path}`));
-    expect(bare.headers.get("cache-control")).toBe(SHARED_CACHE_CONTROL);
+    expect(bare.headers.get("cache-control")).toBe(`${SHARED_CACHE_CONTROL}, no-transform`);
   });
 
   it("does NOT downgrade a response that never asked to be shared", async () => {
@@ -48,7 +49,7 @@ describe("the gateway's wire policy", () => {
         headers: { cookie: "theme=dark" },
       }),
     );
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store, no-transform");
   });
 });
 
@@ -74,7 +75,7 @@ describe("the cache-header rule: the platform caches silence", () => {
     /* A response with no `Cache-Control` is CACHED under RFC 9111 heuristic freshness, not
      * skipped, so a route opts IN to sharing and never opts out of refusal. */
     const response = await fetchThrough(new Request(`${ORIGIN}${freshPath(STUB_PATHS.silent)}`));
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store, no-transform");
   });
 });
 
