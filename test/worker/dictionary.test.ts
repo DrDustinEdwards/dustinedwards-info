@@ -244,6 +244,17 @@ describe("a derived write that fails never reverts the commit", () => {
         }),
       ).rejects.toThrow(/WAS saved as revision .* and the database index could not be updated/);
 
+      // The repair named is the dictionary's own, not the post tool's.
+      await expect(
+        saveDictionaryEntry(testEnv as never, {
+          key: KEY,
+          raw: edited,
+          expectedHeadSha: (await getHead(testEnv)).commitSha,
+          isNew: false,
+          actor: { kind: "carrel", changeId: "chg-fail-2" },
+        }),
+      ).rejects.toThrow(/run the content sync/);
+
       // The source holds the edit; D1 still holds the old entry; the page is not left claiming the new one.
       expect(await source(FILE)).toBe(edited);
       expect((await pageData()).entry?.senses[1]).toBe(SENSE);

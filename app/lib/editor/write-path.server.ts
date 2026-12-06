@@ -148,6 +148,8 @@ export async function commitAndConverge(
     recordDivergence: async () => undefined,
     slug: options.slug,
     commitSha,
+    subject: options.mismatch.subject,
+    repair: "run the content sync to rebuild the row from the stored source",
   });
   return {
     commitSha,
