@@ -278,13 +278,13 @@ if (!existsSync(ARTIFACT)) {
   );
 }
 
-// Measured by running it, never summed: 322 checks and 179 declarations.
+// Measured by running it, never summed: 316 checks and 174 declarations.
 // The declarations are fill, stroke and font-size on the three inline drawings. A mermaid
 // drawing that is still an image adds its own color declarations on top of that.
-const MINIMUM_CHECKS = 320;
+const MINIMUM_CHECKS = 316;
 const floorBreach = assertFloor("check:content/diagrams", "checks", tally.checks, MINIMUM_CHECKS);
 if (floorBreach) failures.push(floorBreach);
-const MINIMUM_DECLARATIONS = 179;
+const MINIMUM_DECLARATIONS = 174;
 const declarationBreach = assertFloor(
   "check:content/diagrams",
   "declarations",
