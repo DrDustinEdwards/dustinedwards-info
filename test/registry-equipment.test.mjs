@@ -79,3 +79,10 @@ await test("the compile refuses what a protocol may not say about equipment", as
   assert.equal(none.ok, false);
   assert.match(none.errors.join("\n"), /no lab registry/);
 });
+
+test("a kind's plural is the registry's own, so the lab title never says equipments", async () => {
+  const { kindPlural } = await import("../app/kb/registry/catalog.mjs");
+  assert.equal(kindPlural("equipment"), "equipment");
+  assert.equal(kindPlural("primer"), "primers");
+  assert.equal(kindPlural("phage"), "phages");
+});

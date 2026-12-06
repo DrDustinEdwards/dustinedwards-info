@@ -9,7 +9,7 @@ import { PROSE } from "~/lib/prose-context";
 const EMAIL = "contact@dustinedwards.info";
 
 export function headers() {
-  // The shared builder: a hand-written pair drops the Vary line and serves one reader's theme to another.
+  // The shared builder, so the cache tag and policy match every public page. It sends no `Vary`: the theme is part of the cache key.
   return new Headers(publicHtmlHeaders());
 }
 
