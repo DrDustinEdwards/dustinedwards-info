@@ -199,9 +199,8 @@ Each step is one pull request, labeled `visual` where a reader sees it, and name
    every request; anyone else reads "No access. Ask your lab manager to add <email>." The titles are Lab manager and
    Lab worker (`app/lab/titles.mjs`), and code asks for permissions, never titles. `/lab-bench/members` is Capsomer's
    people-roles, a 404 to anyone without `manage_members`; every change is checked again by site-runtime's
-   `checkChange`, written with its `member_audit` row in one batch, then sent whole to Capsid's `/ops/access-sync`
-   with `CAPSID_ACCESS_SYNC_KEY`, whose answer lands on the audit row. Without that key the page records the change
-   and says Access was not touched. The semester end dates are `member_terms`, set on the same page by Owners and the
+   `checkChange`, written with its `member_audit` row in one batch. Cloudflare Access is changed by hand: Capsid's
+   `/ops/access-sync` was removed on 2026-10-31, so the page says Access was not touched. The semester end dates are `member_terms`, set on the same page by Owners and the
    Primary Owner. Migration `drizzle/0030_lab_members.sql`. Not built: the daily expiry job and the review emails;
    an expired row is refused on its end date by the read itself.)
 6. **Key Resources Table** (P1) and the RRID field. (Table done: `app/kb/procedures/key-resources.mjs`, on every protocol's
