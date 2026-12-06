@@ -1,9 +1,10 @@
-# The route weight, run on every pull request, and NEVER a gate. Not on a push to main: the merge was measured as a pull
-# request and nothing reads a run on main (devkit README, "No second run on main").
+# The route weight, run on every pull request. Not on a push to main: the merge was measured as a pull request and nothing
+# reads a run on main (devkit README, "No second run on main").
 #
 # The gzip weight of every route (devkit-route-weight, set by .route-weight.json) writes its numbers to the run's
-# summary. Every step is `continue-on-error`, so a finding or a crashed tool is reported and never turns a pull request
-# red: a number that has never been acted on is information, not a rule. Knip and jscpd are in checks.yml (devkit's pr.yml).
+# summary. A GATE (area 7, D5; two levels, devkit 0.73): a public route over its budget fails the job, and so does a build
+# that cannot run. A signed_in route over budget, and growth past the baseline, only warn. Knip and jscpd are in
+# checks.yml (devkit's pr.yml).
 
 name: Hygiene
 
@@ -22,8 +23,6 @@ jobs:
     name: Route weight
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Nothing in this workflow may turn a pull request red, including the install and the generate step.
-    continue-on-error: true
 
     steps:
       # WHAT CHANGED, before anything is installed. "Route weight" is a required status check (the "Protect main"
@@ -87,5 +86,4 @@ jobs:
 
       - name: Route weight
         if: steps.changed.outputs.build == 'true'
-        continue-on-error: true
         run: npm run build && npx devkit-route-weight
