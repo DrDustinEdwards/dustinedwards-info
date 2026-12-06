@@ -395,14 +395,13 @@ npx wrangler secret put OPENALEX_API_KEY
 npx wrangler secret put PRIMARY_OWNER_EMAIL
 npx wrangler secret put ADMIN_EMAIL
 npx wrangler secret put CO_OWNER_EMAILS
-npx wrangler secret put CAPSID_ACCESS_SYNC_KEY
 npx wrangler secret put ADMIN_IDLE_SECRET
 npx wrangler secret put ALERT_EMAIL
 npx wrangler secret put ANTHROPIC_API_KEY
 ```
 
 Those are the names in the array today; the array wins if they ever differ. The table below describes the two
-this Worker issues itself. `ADMIN_IDLE_SECRET` is minted by the deploy itself. The other eight come from the service that owns each
+this Worker issues itself. `ADMIN_IDLE_SECRET` is minted by the deploy itself. The other seven come from the service that owns each
 one (Carrel, OpenAlex, Capsid, Anthropic) or are the owner's own addresses.
 
 | Secret           | What it is for                                                                          | Where a new one comes from                                                                                                                                                                                                              |
