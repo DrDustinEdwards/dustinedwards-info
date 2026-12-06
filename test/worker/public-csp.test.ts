@@ -107,7 +107,9 @@ it("renders a public page with no inline script and no hash, and /site.js to sta
     "/site.js",
     CLOUDFLARE_WEB_ANALYTICS.manual.pinned.src,
   ]);
-  expect(html).toMatch(new RegExp(`<script type="module" src="[^"]*beacon[^>]*nonce="${nonce}"`));
+  expect(/<script type="module" src="[^"]*beacon[^>]*>/.exec(html)?.[0]).toContain(
+    `nonce="${nonce}"`,
+  );
   expect([...html.matchAll(/<meta name="agent:[a-z]+"/g)]).toHaveLength(4);
   expect(html).toContain(`<script src="/site.js" defer="" nonce="${nonce}">`);
   expect(scripts.filter((s) => s.type !== "application/ld+json").map((s) => s.text)).toEqual([
