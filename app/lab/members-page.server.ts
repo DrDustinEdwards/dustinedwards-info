@@ -73,8 +73,6 @@ function personRow(actor: Actor, row: MemberRow, terms: string[], nowMs: number)
     title: titleLabel(row.title),
     endDate: row.end_date,
     status,
-    // The roster is the one allow list, so no change waits on anything outside this site.
-    sync: "ready",
     manageable: manages(actor, row),
     renewTo: renewable && title ? safeDefault(title, terms, nowMs, row.end_date) : null,
     you: row.email === actor.email,
@@ -94,8 +92,6 @@ function parsed(json: string | null): Partial<MemberRow> | null {
 function historyEntry(row: Awaited<ReturnType<typeof memberHistory>>[number]): HistoryEntry {
   const before = parsed(row.beforeRow);
   const after = parsed(row.afterRow);
-  const cloudflare =
-    row.cloudflare === "pending" || row.cloudflare === "failed" ? row.cloudflare : "accepted";
   return {
     at: row.at,
     by: row.actor,
@@ -104,8 +100,6 @@ function historyEntry(row: Awaited<ReturnType<typeof memberHistory>>[number]): H
     ...(after?.title ? { toTitle: titleLabel(after.title) } : {}),
     ...(after ? { endDate: after.end_date ?? null } : {}),
     ...(row.reason ? { reason: row.reason } : {}),
-    cloudflare,
-    ...(row.cloudflareError ? { cloudflareError: row.cloudflareError } : {}),
   };
 }
 
