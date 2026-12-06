@@ -20,11 +20,6 @@ import { walkFiles } from "@dustinedwards/devkit/node";
 const STRYKER = "@stryker-mutator/core@10.0.0";
 // The most memory one mutant's tests may use; the suites themselves stay far under it.
 const TEST_HEAP_MB = 1024;
-// Modules left out of the score, with why. Each weekly run since 2026-11-16 lost a hosted runner ("lost communication" or a
-// shutdown signal) at the same module: app/lib/primers.mjs (335 mutants), after a heap cap and one mutant at a time did not
-// stop it, and GitHub keeps no log of the death. The score is a number to read, never a gate, so one module's score is the
-// cost of the other modules' scores arriving. Find the runaway mutant before putting it back.
-const NOT_MUTATED = new Set(["app/lib/primers.mjs"]);
 const root = process.cwd();
 const outDir = join(root, "reports", "mutation");
 const SECONDS = join(fileURLToPath(new URL(".", import.meta.url)), "mutation-seconds.json");
@@ -46,7 +41,6 @@ function discover() {
   // Sorted: readdir order is the filesystem's, and a slice must hold the same modules on every machine.
   const modules = ["lib", "kb"].flatMap((dir) => walk(join(root, "app", dir)).map(posix)).sort();
   for (const file of modules.filter((f) => f.endsWith(".mjs") && !f.endsWith(".generated.mjs"))) {
-    if (NOT_MUTATED.has(file)) continue;
     if (/from\s+["']cloudflare:/.test(readFileSync(join(root, file), "utf8"))) continue;
     const rel = file.slice("app/".length);
     const importer = new RegExp(

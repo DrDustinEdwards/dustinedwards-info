@@ -104,6 +104,9 @@ await test("REV 3' LTR: 281 bp, in both LTRs, the corrected forward primer exact
     maxIndels: 1,
     maxLength: 1000,
   });
+  // Count first: a failed deepEqual on a long list builds its diff in memory the heap cap does not
+  // limit (a mutant that matched everywhere took 12 GB from a runner here), so a wrong count must fail small.
+  assert.equal(all.length, 2);
   assert.deepEqual(
     all.map((p) => [p.start, p.end, p.length]),
     [
