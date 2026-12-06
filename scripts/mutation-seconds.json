@@ -85,7 +85,6 @@
   "app/lib/podcast/clock.mjs": 5,
   "app/lib/podcast/feed.mjs": 13,
   "app/lib/post-order.mjs": 24,
-  "app/lib/primers.mjs": 1052,
   "app/lib/publications/compile.mjs": 58,
   "app/lib/publications/listing.mjs": 18,
   "app/lib/publications/parse.mjs": 14,
