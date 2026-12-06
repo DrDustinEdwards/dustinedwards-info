@@ -80,21 +80,21 @@ function label(x, y, text, size = 11, tone = "neutral") {
 }
 
 /**
- * Four callers, one door. The MCP server reaches the API and has no arrow of its own to the commit.
+ * Four callers, one door. The MCP server reaches the API and has no arrow of its own to the source write.
  * @returns {string}
  */
 function policyDoor() {
-  const id = "bd-803ab50b-arrow";
+  const id = "bd-cd326599-arrow";
   return [
     marker(id),
     node(20, 8, 150, 40, "neutral", ["AI assistant"], 13),
     node(20, 68, 150, 52, "info", ["MCP server", "translation only"]),
     node(182, 80, 150, 40, "neutral", ["Script or CI job"], 13),
-    node(344, 80, 150, 40, "neutral", ["Browser editor"], 13),
+    node(344, 80, 150, 40, "neutral", ["Carrel"], 13),
     node(506, 80, 150, 40, "neutral", ["Scheduled task"], 13),
     node(20, 148, 636, 52, "accent", ["HTTP API", "auth, authorization, limits"]),
     node(188, 228, 300, 52, "warning", ["Gates", "schema, style, first publish"]),
-    node(198, 308, 280, 44, "success", ["One atomic git commit"], 13),
+    node(198, 308, 280, 44, "success", ["One source write"], 13),
     node(70, 388, 180, 40, "neutral", ["D1 rows"], 13),
     node(400, 388, 230, 40, "neutral", ["Search and answer index"], 13),
     arrow(95, 48, 95, 68, id),
@@ -188,14 +188,14 @@ function oneSave() {
  * @type {Record<string, { title: string, alt: string, width: number, height: number, body: string }>}
  */
 export const BLOG_DIAGRAMS = {
-  "803ab50b": {
+  "cd326599": {
     title: "Every kind of author enters through the same door",
     alt:
-      "A flow diagram with four callers on the left: an AI assistant, a script or CI job, the browser editor, and a scheduled task. " +
+      "A flow diagram with four callers on the left: an AI assistant, a script or CI job, Carrel, the writing tool, and a scheduled task. " +
       "The AI assistant goes first to an MCP server marked translation only, no policy. All four paths then converge on one box, the HTTP API, " +
       "which holds authentication, authorization and rate limiting. From there a single path runs through the gates, which check schema, style and " +
-      "the first-publish policy, and on to one atomic git commit, which then fans out to the D1 rows and the search and answer indexes. " +
-      "The MCP server has no arrow of its own to the gates or the commit.",
+      "the first-publish policy, and on to one source write, which then fans out to the D1 rows and the search and answer indexes. " +
+      "The MCP server has no arrow of its own to the gates or the source write.",
     width: 680,
     height: 440,
     body: policyDoor(),
