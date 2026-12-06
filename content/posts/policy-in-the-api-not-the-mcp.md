@@ -1,7 +1,7 @@
 ---
 title: "Put the rules in the API, not in the MCP server"
 slug: policy-in-the-api-not-the-mcp
-description: "APIs and MCP servers are layers, not rivals. A practical rule for architects: implement authentication, authorization, and business policy in the HTTP API exactly once, and build MCP servers as thin discovery layers that contain none of it."
+description: "Put authentication, authorization and business rules in your HTTP API once, and build MCP servers as thin layers on top that hold none of them."
 date: 2026-07-30
 tags: [mcp, api, architecture, agents]
 writing_status: finished
@@ -18,7 +18,7 @@ If you run a service that AI agents should be able to operate, you will face a d
 
 ## What an API is, what MCP is: definitions
 
-An API, in the sense used here, is a durable HTTP contract: an endpoint that accepts authenticated requests, applies rules, and performs operations. The relevant example on this site is a publishing API: present a bearer token, submit an operation such as saving a post, and the server validates the content, enforces the publication policy, applies rate limits, and lands an atomic git commit. Any HTTP-speaking caller with the credential can use it: a script, a scheduled job, a CI step, or an AI agent.
+An API, in the sense used here, is a durable HTTP contract: an endpoint that accepts authenticated requests, applies rules, and performs operations. The relevant example on this site is a publishing API: present a bearer token, submit an operation such as saving a post, and the server validates the content, enforces the publication policy, applies rate limits, and writes the file and its revision in one batch. Any HTTP-speaking caller with the credential can use it: a script, a scheduled job, a CI step, or an AI agent.
 
 The [Model Context Protocol](https://modelcontextprotocol.io), introduced by Anthropic in late 2024 and now supported across the major AI vendors, addresses a different problem: discovery and calling conventions for AI assistants. An MCP server describes its tools over the protocol, names, typed parameters, documentation, and a connected assistant can call them without anyone writing integration code specific to that assistant. The description is the integration. This solved a real combinatorial problem, many models times many tools, and it is why so many services became agent-callable so quickly.
 
@@ -36,18 +36,18 @@ Second, auditability. When rules exist exactly once, there is exactly one code p
 
 Third, stability layering. HTTP with bearer authentication has been stable for decades. MCP is young and moving: its 2026-07-28 specification revision, current as this publishes, is a breaking change, the largest since the protocol launched, removing the session handshake and reworking authorization, though it arrives with a formal deprecation lifecycle promising twelve-month windows in the future. None of that is a criticism; it is what healthy young protocols do. It is, however, a strong argument about ordering: volatile layers belong on top of durable ones. When this site's MCP layer needed rework to track the new revision, the rework touched translation only. The policy did not move, because the policy does not live there.
 
-:::diagram{title="Every kind of author enters through the same door" alt="A flow diagram with four callers on the left: an AI assistant, a script or CI job, the browser editor, and a scheduled task. The AI assistant goes first to an MCP server marked translation only, no policy. All four paths then converge on one box, the HTTP API, which holds authentication, authorization and rate limiting. From there a single path runs through the gates, which check schema, style and the first-publish policy, and on to one atomic git commit, which then fans out to the D1 rows and the search and answer indexes. The MCP server has no arrow of its own to the gates or the commit."}
+:::diagram{title="Every kind of author enters through the same door" alt="A flow diagram with four callers on the left: an AI assistant, a script or CI job, Carrel, the writing tool, and a scheduled task. The AI assistant goes first to an MCP server marked translation only, no policy. All four paths then converge on one box, the HTTP API, which holds authentication, authorization and rate limiting. From there a single path runs through the gates, which check schema, style and the first-publish policy, and on to one source write, which then fans out to the D1 rows and the search and answer indexes. The MCP server has no arrow of its own to the gates or the source write."}
 ```mermaid
 flowchart TB
   agent[AI assistant] --> mcp[MCP server<br>translation only]
   mcp --> api
   script[Script or CI job] --> api
-  editor[Browser editor] --> api
+  editor[Carrel] --> api
   cron[Scheduled task] --> api
   api[HTTP API<br>auth, authorization, limits] --> gates[Gates<br>schema, style, first publish]
-  gates --> commit[One atomic git commit]
-  commit --> d1[D1 rows]
-  commit --> idx[Search and answer index]
+  gates --> write[One source write]
+  write --> d1[D1 rows]
+  write --> idx[Search and answer index]
 ```
 The MCP server is one more caller, not a second entrance. Delete it and the set
 of allowed operations is unchanged, which is the property the rule buys.
