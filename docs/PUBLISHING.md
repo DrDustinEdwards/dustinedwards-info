@@ -39,7 +39,7 @@ Both call the same `savePost`. Gates (zod frontmatter, the wide-dash check) run 
 - Pages showing the post are purged by Cache-Tag. Ask is written last and cannot fail the save.
 - A save names the version it loaded: the file's blob sha. A file changed since is refused, and the same check runs inside the batch, so a write that lands in between still cannot be overwritten.
 
-**Carrel** (`/api/carrel/v1`, `app/routes/api.carrel.v1.$.ts`) is where posts are written. Its own key reaches only that prefix, it is limited to 120 per 60 s, and each revision carries a change id joining it to Carrel's authorship record. It is a resource route inside the site Worker, so a save's cache purge reaches the cache the public pages live in.
+**Carrel** (`/api/carrel/v1`, served by `carrelStep` in `workers/app.ts`) is where posts are written. Its own key reaches only that prefix, it is limited to 120 per 60 s, and each revision carries a change id joining it to Carrel's authorship record. It is a resource route inside the site Worker, so a save's cache purge reaches the cache the public pages live in.
 
 Carrel's v0.17.0 contract on posts (`app/lib/carrel`): a write sent again under its change id answers what the first did (the store, `drizzle/0037`); a trash (a draft listed only with `trashed=true`, emptied for good by the cron after 30 days), a rename (the file and its revisions move, and the old address of a post ever public answers a 301 from `post_redirects`), a publish under a date Carrel names, and preview links at `/preview/<token>`. Carrel holds a scheduled post or update and sends it as a publish at its time, so the site stores nothing waiting and a published post is public at once. The per-minute cron (`workers/app.ts`, site-runtime's `runJobs`) runs site-api's upkeep: failed hooks tried again and the trash emptied. Webmentions arrive at `/webmention`; moderating them is the site API's mentions group (`app/lib/carrel/mentions-adapter.server.ts`), which Carrel and `/admin/mentions` both run.
 
@@ -51,7 +51,7 @@ Published posts live at `/writing/<slug>`; the route modules keep their `blog.*`
 
 ## The first-publish policy
 
-Capabilities per actor are one table, `WRITE_CAPABILITIES` in `publish-policy.mjs`: the admin may do everything; an operator may write but not first-publish or delete (403 `first-publish-requires-admin`, `delete-requires-admin`); Carrel may write and first-publish but not delete; the smoke credential is read only. The first-publish rule: a first publication is Dustin's, in the admin or through Carrel.
+Capabilities per actor are one table, `WRITE_CAPABILITIES` in `publish-policy.mjs`: the admin may do everything; an operator may write but not first-publish or delete (403 `first-publish-requires-admin`, `delete-requires-admin`); Carrel may write, first-publish and delete (`destroy: true`, since site-api v0.3.0); the smoke credential is read only. The first-publish rule: a first publication is Dustin's, in the admin or through Carrel.
 
 The durable fact is `first_published` in frontmatter, not a rows column, because the rows are rebuilt from the source and a column would be silently dropped, failing open. The value is read only from the stored file and always overwritten on the way out; otherwise a caller could publish any draft by asserting it in its payload. `check:ask-guards` has paired forgery tests.
 

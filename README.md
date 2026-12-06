@@ -7,11 +7,12 @@ Everything the site serves is either committed to this repo or derived from
 something that is. That is the organizing idea, and most of what follows is a
 consequence of it.
 
-- **Content is code.** Markdown files in `content/posts/` are the source of
-  truth, and they are the ONLY committed form of the content: D1 holds the one
-  rendered copy, written by two writers through one shared pipeline, and it
-  converges to the repository (ship reports drift; a scheduled health check
-  repairs it).
+- **Content is data in D1, seeded from code.** The source is D1's `source_files`,
+  which Carrel and the admin write to. The Markdown files under `content/` in the
+  repository are its seed and the CI test corpus: a new file is copied into D1
+  once, and an edit is made through Carrel. D1 also holds the rendered copy,
+  written by two writers through one shared pipeline (ship reports drift; a
+  scheduled health check repairs it).
 - **The gates are the review.** There is no second reviewer, so a family of
   `check:*` scripts is what stands between a change and production.
   [CI](.github/workflows/ci.yml) runs most of them on a clean checkout.
@@ -23,8 +24,7 @@ consequence of it.
   do not hydrate React: their JavaScript is a set of
   islands (`app/enhance/`), each loaded only where the page marks it, started by
   one same-origin script, `/site.js` (devkit's `siteScript` and `startIslands`).
-  No public page runs an inline script. That is the current shape, not a law. `/login` is a real form with the browser client
-  layered on top of it, and the admin plane behind it hydrates.
+  No public page runs an inline script. That is the current shape, not a law. `/login` redirects to `/admin`, which Cloudflare Access protects, and the admin plane behind it hydrates.
 
 Rebuilding the platform from nothing is a different job with its own document:
 see **[RECOVERY.md](RECOVERY.md)** for every binding, the order they have to be

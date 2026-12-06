@@ -65,7 +65,11 @@ await test("FAILURE POINT 2: D1 fails twice, the drift IS recorded and the error
       assert.match(error.message, new RegExp(SLUG), "the error must NAME THE POST");
       assert.match(error.message, new RegExp(SHA), "and the commit that landed");
       assert.match(error.message, /sync:content|Re-render every post/, "and the repair path");
-      assert.match(error.message, /Do NOT save again/, "and that retrying does not help");
+      assert.match(
+        error.message,
+        /saving the same text once more only rewrites the derived row/,
+        "and what a repeat save does",
+      );
       assert.equal(error.cause?.message, "D1_TIMEOUT_2", "the original fault is preserved");
       return true;
     },

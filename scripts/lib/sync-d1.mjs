@@ -1,5 +1,6 @@
 /** sync-content's D1 side: the target database, applying a statement file, and the reads that guard and prove a write. */
 
+import { execFileSync } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import { retryRead } from "./retry.mjs";
 import { resolveD1Address } from "./d1-address.mjs";
@@ -7,6 +8,8 @@ import { runWrangler } from "./wrangler-run.mjs";
 import { applySqlFile } from "./d1-apply.mjs";
 import { splitOversizeStatements } from "./split-statements.mjs";
 import { deleteFloor } from "./delete-floor.mjs";
+import { jsonRows, ROOT, SOURCE_PATHS } from "./content-source.mjs";
+import { staleSources } from "./stale-checkout.mjs";
 
 // `--preview` converges the Worker Previews database instead (scripts/build-preview.mjs). It is
 // remote by nature and named, so no flag combination can point a preview build at production.
@@ -285,4 +288,30 @@ export function verify(target, posts, records) {
     );
   }
   console.log("sync:content ok. FTS and search index row counts match.");
+}
+
+/**
+ * Refuse a remote sync from a checkout that is not D1's source (scripts/lib/stale-checkout.mjs). The local D1 a gate
+ * builds is seeded from the checkout, so only a remote target is checked.
+ * @param {string} target
+ */
+export function refuseStaleCheckout(target) {
+  if (target !== "--remote") return;
+  const read = runWrangler(
+    `d1 execute ${resolveD1Address(DB_NAME, target)} ${target} --json --command "SELECT path, sha FROM source_files;"`,
+  );
+  const rows = jsonRows(read, "the source read");
+  const tracked = execFileSync("git", ["ls-files", "--", ...SOURCE_PATHS], {
+    cwd: ROOT,
+    encoding: "utf8",
+  })
+    .split("\n")
+    .filter(Boolean);
+  const problems = staleSources(rows, tracked, ROOT);
+  if (problems.length > 0) {
+    throw new Error(
+      `this checkout is not the content source (D1's source_files), so nothing was written:\n  ` +
+        `${problems.join("\n  ")}\nRun node scripts/pull-sources.mjs ${target} first.`,
+    );
+  }
 }

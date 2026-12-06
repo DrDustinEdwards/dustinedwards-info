@@ -22,6 +22,7 @@ import {
   applySql,
   readDrift,
   refuseSearchShrink,
+  refuseStaleCheckout,
   verify,
   verifyFrozenVersions,
   verifyPublications,
@@ -51,6 +52,8 @@ async function main() {
     { stdio: "inherit" },
   );
   if (seeded.status !== 0) throw new Error("the source seed failed; nothing else was written.");
+  // The rendered tables are built from the checkout, so the checkout must be D1's source, not an older copy of it.
+  refuseStaleCheckout(target);
 
   const artifact = JSON.parse(await readFile(ARTIFACT_PATH, "utf8"));
   // Every delete below converges D1 to this artifact, so an empty one would empty production.
