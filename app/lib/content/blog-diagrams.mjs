@@ -148,22 +148,22 @@ function twoCredentials() {
 }
 
 /**
- * One save. First publication is refused before anything is written. Every other save commits,
- * records the hash, syncs the rows, and only then answers.
+ * One save. First publication is refused before anything is written. Every other save writes the file
+ * and its revision in one batch, then the rows, and only then answers.
  * @returns {string}
  */
 function oneSave() {
-  const id = "bd-b54765cf-arrow";
+  const id = "bd-918e6b52-arrow";
   return [
     marker(id),
-    ...[95, 257, 419, 581].map((x) => hairline(x, 56, x, 196)),
-    arrow(95, 76, 257, 76, id),
-    label(176, 64, "save_post + token"),
-    node(182, 96, 150, 32, "accent", ["authenticate, limit"], 11),
-    arrow(257, 148, 419, 148, id),
-    label(338, 136, "read committed file"),
-    arrow(419, 180, 257, 180, id),
-    label(338, 168, "first_published?"),
+    ...[95, 338, 581].map((x) => hairline(x, 56, x, 196)),
+    arrow(95, 76, 338, 76, id),
+    label(216, 64, "save_post + token"),
+    node(263, 96, 150, 32, "accent", ["authenticate, limit"], 11),
+    arrow(338, 148, 581, 148, id),
+    label(459, 136, "read stored file"),
+    arrow(581, 180, 338, 180, id),
+    label(459, 168, "first_published?"),
     rect(20, 214, 312, 196, "warning"),
     rect(348, 214, 312, 196, "success"),
     arrow(338, 198, 176, 222, id),
@@ -171,17 +171,16 @@ function oneSave() {
     label(176, 242, "First publication", 13, "warning"),
     label(176, 266, "403 first-publish-requires-admin", 11, "warning"),
     label(176, 288, "nothing written", 12, "warning"),
-    label(176, 310, "no commit, no row", 11, "warning"),
+    label(176, 310, "no source write, no row", 11, "warning"),
     label(504, 242, "Everything else", 13, "success"),
     label(504, 266, "field from file, not payload", 11, "success"),
-    label(504, 288, "one commit: markdown", 12, "success"),
-    label(504, 310, "sha", 12, "success"),
-    label(504, 332, "sync rows", 12, "success"),
-    label(504, 354, "200 + sha", 12, "success"),
+    label(504, 288, "one batch: file + revision", 12, "success"),
+    label(504, 310, "version", 12, "success"),
+    label(504, 332, "write rows", 12, "success"),
+    label(504, 354, "200 + version", 12, "success"),
     node(20, 8, 150, 40, "neutral", ["Agent"], 13),
-    node(182, 8, 150, 40, "accent", ["Publish API"], 13),
-    node(344, 8, 150, 40, "info", ["GitHub"], 13),
-    node(506, 8, 150, 40, "neutral", ["D1"], 13),
+    node(263, 8, 150, 40, "accent", ["Publish API"], 13),
+    node(506, 8, 150, 40, "info", ["D1"], 13),
   ].join("");
 }
 
@@ -215,16 +214,16 @@ export const BLOG_DIAGRAMS = {
     height: 468,
     body: twoCredentials(),
   },
-  b54765cf: {
+  "918e6b52": {
     title: "One save, and the single point where it can be refused",
     alt:
-      "A sequence diagram with four participants: the agent, the publish API, GitHub, and the D1 database. " +
-      "The agent sends a save request carrying a bearer token. The API authenticates it and applies its rate limit, then reads the post's existing " +
-      "committed file from GitHub to learn whether that post has ever been published. The diagram then branches. On the first branch the post has " +
+      "A sequence diagram with three participants: the agent, the publish API, and the D1 database. " +
+      "The agent sends a save request carrying a bearer token. The API authenticates it and applies its rate limit, then reads the post's stored " +
+      "file from D1 to learn whether that post has ever been published. The diagram then branches. On the first branch the post has " +
       "never been published and the save asks for draft false, so the API answers 403 with the code first-publish-requires-admin, and a note across " +
-      "GitHub and the database records that nothing is written: no commit, no row. On the second branch the API overwrites the first-publication field " +
-      "from the committed file rather than from the payload, lands one atomic commit carrying the markdown, receives the commit hash, writes the " +
-      "database rows, and only then answers 200 with that hash.",
+      "the API and the database records that nothing is written: no source write, no row. On the second branch the API overwrites the first-publication field " +
+      "from the stored file rather than from the payload, writes the file and its revision in one batch, receives the new version, writes the " +
+      "database rows, and only then answers 200 with that version.",
     width: 680,
     height: 424,
     body: oneSave(),
