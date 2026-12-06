@@ -120,6 +120,9 @@ await test("each clip is a small MP3 served from the site's own origin, and a re
     notAudio.ok ? "" : notAudio.errors.join(" "),
     /does not start with an MPEG audio frame/,
   );
+  // An ID3v2 tag opens with "ID3", so a clip an editor tagged is still audio.
+  const tagged = await withClip({ size: 100, head: [0x49, 0x44] });
+  assert.equal(tagged.ok, true, tagged.ok ? "" : tagged.errors.join(" "));
   const workerSide = await withClip({ size: 100 });
   assert.equal(
     workerSide.ok,

@@ -210,8 +210,11 @@ export async function compileDictionaryEntry({ key, raw, pipeline, host, others 
         errors.push(
           `audio: ${audio} is ${clip.size} bytes; a pronunciation clip is under ${AUDIO_MAX_BYTES}`,
         );
-      // An MPEG audio frame sync, not an HTML error page saved under an .mp3 name.
-      if (clip.head && (clip.head[0] !== 0xff || ((clip.head[1] ?? 0) & 0xe0) !== 0xe0)) {
+      // An MPEG audio frame sync, or the "ID" that opens an ID3v2 tag (most editors write one before the first frame), not an
+      // HTML error page saved under an .mp3 name. The head is two bytes, so the tag's "3" is not checked.
+      const framed = clip.head?.[0] === 0xff && ((clip.head[1] ?? 0) & 0xe0) === 0xe0;
+      const tagged = clip.head?.[0] === 0x49 && clip.head[1] === 0x44;
+      if (clip.head && !framed && !tagged) {
         errors.push(`audio: ${audio} does not start with an MPEG audio frame`);
       }
     }
