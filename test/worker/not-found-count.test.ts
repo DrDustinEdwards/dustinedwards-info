@@ -39,6 +39,6 @@ it("answers 410 for the address of a post Carrel deleted, uncached and unindexed
     .run();
   const response = await get(`${STUB_PATHS.missing}?utm=x`);
   expect(response.status).toBe(410);
-  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("cache-control")).toBe("no-store, no-transform");
   expect(response.headers.get("x-robots-tag")).toBe("noindex");
 });

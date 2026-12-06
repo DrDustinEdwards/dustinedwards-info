@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { createElement as h } from "react";
 import { expect, it, vi } from "vitest";
+import { CLOUDFLARE_WEB_ANALYTICS } from "@dustinedwards/site-runtime/csp";
 
 import { NAV } from "~/lib/nav";
 import {
@@ -100,12 +101,21 @@ it("renders a public page with no inline script and no hash, and /site.js to sta
   expect(nonce).toBeTruthy();
   expect(policy).not.toMatch(/'sha256-/);
 
-  /* The document: one script, /site.js, deferred, carrying the policy's nonce. */
+  /* The document: /site.js, deferred, and the Web Analytics beacon the page writes itself (every page leaves with
+   * no-transform, so the edge injects none), each carrying the policy's nonce. */
   expect([...html.matchAll(/<script\b[^>]*\ssrc="([^"]*)"[^>]*>/g)].map((m) => m[1])).toEqual([
     "/site.js",
+    CLOUDFLARE_WEB_ANALYTICS.manual.pinned.src,
   ]);
+  expect(/<script type="module" src="[^"]*beacon[^>]*>/.exec(html)?.[0]).toContain(
+    `nonce="${nonce}"`,
+  );
+  expect([...html.matchAll(/<meta name="agent:[a-z]+"/g)]).toHaveLength(4);
   expect(html).toContain(`<script src="/site.js" defer="" nonce="${nonce}">`);
-  expect(scripts.filter((s) => s.type !== "application/ld+json").map((s) => s.text)).toEqual([""]);
+  expect(scripts.filter((s) => s.type !== "application/ld+json").map((s) => s.text)).toEqual([
+    "",
+    "",
+  ]);
   expect(scripts.filter((s) => s.type === "application/ld+json")).toHaveLength(1);
 
   /* The markers /site.js starts: the header's two and the page's own. */

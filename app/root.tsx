@@ -10,6 +10,7 @@ import {
 import { SITE_SCRIPT } from "virtual:islands";
 
 import { iconLinks } from "@drdustinedwards/site-helpers/icons";
+import { cloudflareBeaconPinned, searchForAgentsMeta } from "@dustinedwards/site-runtime/csp";
 import { errorTitle } from "capsomer/react/error-page";
 import { ThemeColor } from "capsomer/react/theme-switch";
 
@@ -17,6 +18,7 @@ import { SiteErrorPage } from "~/components/error-page";
 import { getNonce } from "~/lib/context";
 import { PRELOADS } from "~/lib/preloads";
 import { SITE, SITE_ORIGIN } from "~/lib/seo";
+import { WEB_ANALYTICS_BEACON, WEB_ANALYTICS_TOKEN } from "~/lib/site-origin.mjs";
 import { colorSchemeMeta, themeAttribute, themeFromRequest } from "~/lib/theme";
 
 import type { Route } from "./+types/root";
@@ -108,6 +110,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
             Same-origin, so 'self' allows it with no hash; it carries the render's nonce like every script, and the
             build's integrity, which Integrity-Policy needs of it (devkit's SITE_SCRIPT). */}
         <script {...SITE_SCRIPT} defer nonce={nonce} />
+        {/* Every page leaves with no-transform (workers/app.ts), so Cloudflare adds neither of these and a public page
+            writes them itself: the Search for Agents lines and the Web Analytics beacon. Not on the admin planes. */}
+        {adminPlane
+          ? null
+          : searchForAgentsMeta(SITE_ORIGIN).map((line) => <meta key={line.name} {...line} />)}
+        {adminPlane ? null : (
+          <script
+            {...cloudflareBeaconPinned(WEB_ANALYTICS_TOKEN)}
+            data-cf-beacon={WEB_ANALYTICS_BEACON}
+            nonce={nonce}
+            suppressHydrationWarning
+          />
+        )}
       </head>
       <body>
         {adminPlane ? null : (
