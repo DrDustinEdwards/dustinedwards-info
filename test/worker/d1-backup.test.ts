@@ -105,7 +105,7 @@ describe("the nightly files backup", () => {
       ))!.text(),
     ).toBe("earlier bytes");
     const status = await backupStatus(testEnv);
-    expect(status.files.media?.age_hours).not.toBeNull();
-    expect(status.files.revisions?.age_hours).not.toBeNull();
+    expect(status.files.media?.age_hours).toEqual(expect.any(Number));
+    expect(status.files.revisions?.age_hours).toEqual(expect.any(Number));
   });
 });
