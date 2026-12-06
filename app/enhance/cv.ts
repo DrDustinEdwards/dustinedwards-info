@@ -3,6 +3,7 @@ import { trustedHtml } from "capsomer/behavior/trusted-html";
 import { enhance, type EnhancedChart, type SelectDetail } from "enarratio/enhance";
 
 import { copyText, report } from "capsomer/behavior/copy";
+import { h } from "capsomer/behavior/hooks";
 import {
   CHART_SERIES,
   TIMELINE_ID,
@@ -100,32 +101,25 @@ export default function start(): void {
 
   let currentSort = readState().sort;
 
-  function el(tag: string, className: string, attrs: Record<string, string> = {}) {
-    const node = document.createElement(tag);
-    node.className = className;
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    return node;
-  }
-
   /** Moves the existing entries into the new grouping; nothing is re-rendered, so open details stay open. */
   function regroup(sort: CvState["sort"]) {
     const fragment = document.createDocumentFragment();
     for (const group of groupEntries(facts, sort)) {
-      const section = el("section", "cv-group", { "data-cv-group": group.key });
-      const title = el("h2", "cv-group-title");
-      title.appendChild(document.createTextNode(`${group.heading} `));
-      title.appendChild(el("span", "cv-group-count", { "data-cv-group-count": "" }));
-      section.appendChild(title);
+      const section = h("section", { class: "cv-group", "data-cv-group": group.key });
+      section.append(
+        h(
+          "h2",
+          { class: "cv-group-title" },
+          `${group.heading} `,
+          h("span", { class: "cv-group-count", "data-cv-group-count": true }),
+        ),
+      );
       const note = notes.get(group.key);
       if (note) section.appendChild(note);
       for (const part of group.parts) {
-        const wrap = el("div", "cv-part", { "data-cv-part": part.key });
-        if (part.heading) {
-          const h3 = el("h3", "cv-part-title");
-          h3.textContent = part.heading;
-          wrap.appendChild(h3);
-        }
-        const list = el("ol", "cv-list cap-timeline");
+        const wrap = h("div", { class: "cv-part", "data-cv-part": part.key });
+        if (part.heading) wrap.append(h("h3", { class: "cv-part-title" }, part.heading));
+        const list = h("ol", { class: "cv-list cap-timeline" });
         for (const id of part.ids) {
           const li = items.get(id);
           if (!li) throw new Error(`cv: grouping named an entry the page does not have: ${id}`);
