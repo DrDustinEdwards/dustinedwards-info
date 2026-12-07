@@ -15,7 +15,7 @@
     "build": "wrangler deploy --dry-run -c wrangler.jsonc --outdir=dist"
   },
   "dependencies": {
-    "@cloudflare/workers-oauth-provider": "1.2.4",
+    "@cloudflare/workers-oauth-provider": "1.4.0",
     "@drdustinedwards/site-helpers": "github:DrDustinEdwards/prelum#v0.70.4",
     "@dustinedwards/site-runtime": "github:DrDustinEdwards/site-runtime#v0.193.0",
     "@modelcontextprotocol/server": "2.4.0",
