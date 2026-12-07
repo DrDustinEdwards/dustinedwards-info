@@ -425,24 +425,22 @@ refuses an /admin token there, and the reverse at /admin. Until the application 
 
 Set it up once, in the Cloudflare dashboard (Zero Trust):
 
-1. **The group.** Access controls > Policies > the Rule groups tab > Add a rule group. Name `lab-members`. Include: Emails, one
-   per lab member (Capsid's sync keeps it equal to `/lab-bench/members` once it is pinned, step 6). Save, and
-   copy the group's id.
+1. **No list of people.** The `members` table (`/lab-bench/members`) is the one allow list. Access only proves who is asking: the
+   application admits everyone with a login, and the workspace refuses a person with no active row. There is no `lab-members`
+   group to keep (remove it if it exists).
 2. **The application.** Access controls > Applications > Add an application > Self-hosted. Name
    `dustinedwards-lab-login`. Session duration 24 hours. Public hostname: domain `dustinedwards.info`,
    path `lab-bench`. Identity providers: One-time PIN only.
 3. **Its people policy.** In that application, Add a policy: name `dustinedwards-lab-members`, action
-   Allow, Include: Rule group `lab-members`. Add a second Include rule, Emails, with the Primary Owner's
-   email, so the Primary Owner gets in with no row.
+   Allow, Include: Everyone. The Primary Owner gets in with no row, since the Worker admits `PRIMARY_OWNER_EMAIL` itself.
 4. **Its machine policy** (only when an instrument or CI needs `/lab-bench`): name `dustinedwards-lab-service`,
    action Service Auth, Include: Service Token, the token for that machine.
 5. **The tag.** In the application's Overview, copy the Application Audience (AUD) tag into
    `ACCESS_LAB_AUD` in `wrangler.jsonc.example` (the tag is public, like `ACCESS_AUD`) and merge, which deploys. Check: an unsigned `curl -sI https://dustinedwards.info/lab-bench`
    answers 302 to `dustinedwards.cloudflareaccess.com`.
-6. **The sync.** Pin the group in Capsid's `access_sync_groups` (the insert in Capsid
-   `migrations/0040_access_sync_groups.sql`, namespace `dustinedwards`, name `lab-members`), and set
-   `CAPSID_ACCESS_SYNC_KEY` on this Worker. Until then `/lab-bench/members` records each change and says
-   Access was not touched; add or remove the email in `lab-members` by hand.
+6. **Nothing to keep in step.** Capsid's `/ops/access-sync` was removed on 2026-10-31 (never called), and none is needed:
+   `/lab-bench/members` is the whole change, and takes effect on the person's next request. No Bypass policy goes on the
+   application; the daily access drift check (`--roster-gated`) fails on one.
 
 ## 6. Where the logs are
 

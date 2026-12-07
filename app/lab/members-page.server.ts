@@ -13,14 +13,7 @@ import {
 } from "@dustinedwards/site-runtime/members";
 import type { HistoryEntry, PeopleData, PersonRow, TitleOption } from "capsomer/react/people-roles";
 import { manageLead, personFromParam } from "capsomer/behavior/people-roles";
-import {
-  latestSyncByEmail,
-  listMembers,
-  listTerms,
-  memberHistory,
-  type SyncState,
-} from "~/db/members";
-import { SYNC_NOT_SET_UP } from "./access-sync.server";
+import { listMembers, listTerms, memberHistory } from "~/db/members";
 
 import { LAB_CATALOG, canEditTerms, titleLabel } from "./titles.mjs";
 
@@ -29,7 +22,6 @@ export type MembersPageData = {
   terms: string[];
   canEditTerms: boolean;
   /** Shown above the list while this site holds no Capsid key, so nobody takes a saved change for an Access change. */
-  syncNotice: string | null;
   primaryOwner: boolean;
 };
 
@@ -70,22 +62,7 @@ function grantableTitles(actor: Actor): Title[] {
     .sort((a, b) => b.layer - a.layer);
 }
 
-function syncOf(
-  state: { cloudflare: SyncState; error: string | null } | undefined,
-): Pick<PersonRow, "sync" | "syncError"> {
-  if (!state || state.cloudflare === "accepted" || state.cloudflare === "not_needed")
-    return { sync: "ready" };
-  if (state.cloudflare === "pending") return { sync: "waiting" };
-  return { sync: "failed", syncError: state.error ?? undefined };
-}
-
-function personRow(
-  actor: Actor,
-  row: MemberRow,
-  terms: string[],
-  nowMs: number,
-  sync: Map<string, { cloudflare: SyncState; error: string | null }>,
-): PersonRow {
+function personRow(actor: Actor, row: MemberRow, terms: string[], nowMs: number): PersonRow {
   const title = titleOf(row.title);
   const expired = row.status === "active" && isExpired(row, nowMs);
   const status: PersonRow["status"] = expired ? "expired" : row.status;
@@ -96,7 +73,6 @@ function personRow(
     title: titleLabel(row.title),
     endDate: row.end_date,
     status,
-    ...syncOf(sync.get(row.email)),
     manageable: manages(actor, row),
     renewTo: renewable && title ? safeDefault(title, terms, nowMs, row.end_date) : null,
     you: row.email === actor.email,
@@ -116,8 +92,6 @@ function parsed(json: string | null): Partial<MemberRow> | null {
 function historyEntry(row: Awaited<ReturnType<typeof memberHistory>>[number]): HistoryEntry {
   const before = parsed(row.beforeRow);
   const after = parsed(row.afterRow);
-  const cloudflare =
-    row.cloudflare === "pending" || row.cloudflare === "failed" ? row.cloudflare : "accepted";
   return {
     at: row.at,
     by: row.actor,
@@ -126,8 +100,6 @@ function historyEntry(row: Awaited<ReturnType<typeof memberHistory>>[number]): H
     ...(after?.title ? { toTitle: titleLabel(after.title) } : {}),
     ...(after ? { endDate: after.end_date ?? null } : {}),
     ...(row.reason ? { reason: row.reason } : {}),
-    cloudflare,
-    ...(row.cloudflareError ? { cloudflareError: row.cloudflareError } : {}),
   };
 }
 
@@ -138,13 +110,9 @@ export async function membersPage(
   url: URL,
   nowMs: number,
 ): Promise<MembersPageData> {
-  const [rows, terms, sync] = await Promise.all([
-    listMembers(env),
-    listTerms(env),
-    latestSyncByEmail(env),
-  ]);
+  const [rows, terms] = await Promise.all([listMembers(env), listTerms(env)]);
   const visible = rows.filter((row) => row.email === actor.email || manages(actor, row));
-  const people = visible.map((row) => personRow(actor, row, terms, nowMs, sync));
+  const people = visible.map((row) => personRow(actor, row, terms, nowMs));
   const titles: TitleOption[] = grantableTitles(actor).map((t) => ({
     value: t.id,
     label: t.label,
@@ -194,7 +162,6 @@ export async function membersPage(
     },
     terms,
     canEditTerms: canEditTerms(actor),
-    syncNotice: env.CAPSID_ACCESS_SYNC_KEY?.trim() ? null : SYNC_NOT_SET_UP,
     primaryOwner: actor.layer === 0,
   };
 }

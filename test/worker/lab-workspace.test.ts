@@ -4,7 +4,6 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Actor, MemberRow } from "@dustinedwards/site-runtime/members";
 
-import { SYNC_NOT_SET_UP, SYNC_NOT_SET_UP_REASON } from "~/lab/access-sync.server";
 import { labActorContext, loadLabActor } from "~/lab/actor.server";
 import { membersAction } from "~/lab/members.server";
 import { membersPage } from "~/lab/members-page.server";
@@ -120,22 +119,6 @@ async function memberRow(email: string) {
   return env.DB.prepare("SELECT * FROM members WHERE email = ?")
     .bind(email)
     .first<Record<string, unknown>>();
-}
-
-/** Capsid's endpoint, recorded: every body it was sent, and the answer it gives. */
-function capsid(status = 200, answer: unknown = { ok: true }) {
-  const bodies: Array<{ url: string; auth: string | null; body: unknown }> = [];
-  const fetchImpl = async (url: string, init?: RequestInit) => {
-    bodies.push({
-      url,
-      auth: new Headers(init?.headers).get("authorization"),
-      body: JSON.parse(String(init?.body)),
-    });
-    return typeof answer === "string"
-      ? new Response(answer, { status })
-      : Response.json(answer, { status });
-  };
-  return { bodies, fetchImpl };
 }
 
 beforeEach(async () => {
@@ -266,7 +249,6 @@ describe("who may manage whom", () => {
       { intent: "add", email: "new@example.org", name: "New", title: "lab_worker", end_date: "" },
       { intent: "renew", email: WORKER },
       { intent: "remove", email: WORKER, confirmed: "yes" },
-      { intent: "retry" },
     ]) {
       const out = await membersAction(testEnv, worker, form(fields), NOW);
       expect(out.result, fields.intent).toEqual({
@@ -377,11 +359,10 @@ describe("who may manage whom", () => {
   });
 });
 
-describe("each change, its audit row and the Access sync", () => {
-  it("adds a Lab worker to the term's end, audits it, and sends Capsid the whole list", async () => {
-    const { bodies, fetchImpl } = capsid();
+describe("each change and its audit row", () => {
+  it("adds a Lab worker to the term's end, audits it, with nothing left to do in Access", async () => {
     const out = await membersAction(
-      { ...testEnv, CAPSID_ACCESS_SYNC_KEY: "k".repeat(40) } as Env,
+      testEnv,
       await actor(MANAGER),
       form({
         intent: "add",
@@ -391,110 +372,60 @@ describe("each change, its audit row and the Access sync", () => {
         end_date: "",
       }),
       NOW,
-      fetchImpl,
     );
     expect(out.result?.ok).toBe(true);
+    expect(out.result?.text).not.toContain("Cloudflare");
     expect(await memberRow("sam@example.org")).toMatchObject({
       title: "lab_worker",
       end_date: "2026-12-18",
       status: "active",
       added_by: MANAGER,
     });
-    expect(bodies).toEqual([
-      {
-        url: "https://mcp.dustinedwards.info/ops/access-sync",
-        auth: `Bearer ${"k".repeat(40)}`,
-        body: {
-          namespace: "dustinedwards",
-          members: [MANAGER_2, MANAGER, OWNER, WORKER, "sam@example.org"].sort(),
-          removed: [],
-        },
-      },
-    ]);
     const [row] = await auditRows();
     expect(row).toMatchObject({
       actor: MANAGER,
       actor_title: "lab_manager",
       action: "add",
       member_email: "sam@example.org",
-      cloudflare: "accepted",
+      cloudflare: "not_needed",
     });
   });
 
-  it("records a change and touches nothing in Access while this site holds no Capsid key", async () => {
-    const { bodies, fetchImpl } = capsid();
-    const out = await membersAction(
+  it("shows every person as ready, since nothing waits on Cloudflare", async () => {
+    await membersAction(
       testEnv,
       await actor(MANAGER),
       form({ intent: "renew", email: WORKER }),
       NOW,
-      fetchImpl,
     );
-    expect(bodies).toHaveLength(0);
-    expect(out.result?.text).toContain(SYNC_NOT_SET_UP_REASON);
     expect(await memberRow(WORKER)).toMatchObject({ end_date: "2027-05-14" });
-    const [row] = await auditRows();
-    expect(row).toMatchObject({
-      action: "renew",
-      cloudflare: "failed",
-      cloudflare_error: SYNC_NOT_SET_UP_REASON,
-    });
     const page = await membersPage(
       testEnv,
       await actor(MANAGER),
       new URL(`${SITE_ORIGIN}/lab-bench/members`),
       NOW,
     );
-    expect(page.syncNotice).toBe(SYNC_NOT_SET_UP);
-    expect(page.people.people.find((p) => p.email === WORKER)).toMatchObject({
-      sync: "failed",
-      syncError: SYNC_NOT_SET_UP_REASON,
-    });
+    // The roster is the one allow list: a row carries no Cloudflare sync state.
+    expect(page.people.people.find((p) => p.email === WORKER)).not.toHaveProperty("sync");
   });
 
-  it("asks before a removal, then removes, keeps the row, and names the seat to free", async () => {
-    const keyed = { ...testEnv, CAPSID_ACCESS_SYNC_KEY: "k".repeat(40) } as Env;
+  it("asks before a removal, then removes and keeps the row", async () => {
     const manager = await actor(MANAGER);
-    const ask = await membersAction(keyed, manager, form({ intent: "remove", email: WORKER }), NOW);
+    const ask = await membersAction(
+      testEnv,
+      manager,
+      form({ intent: "remove", email: WORKER }),
+      NOW,
+    );
     expect(ask).toEqual({ confirm: { email: WORKER, name: "Rosa Park" } });
     expect(await auditRows()).toHaveLength(0);
-    const { bodies, fetchImpl } = capsid();
     await membersAction(
-      keyed,
+      testEnv,
       manager,
       form({ intent: "remove", email: WORKER, confirmed: "yes" }),
       NOW,
-      fetchImpl,
     );
     expect(await memberRow(WORKER)).toMatchObject({ status: "removed" });
-    const sent = bodies[0]?.body as { members: string[]; removed: string[] };
-    expect(sent.removed).toEqual([WORKER]);
-    expect(sent.members).not.toContain(WORKER);
-  });
-
-  it("keeps Capsid's refusal on the audit row, and Retry settles it", async () => {
-    const keyed = { ...testEnv, CAPSID_ACCESS_SYNC_KEY: "k".repeat(40) } as Env;
-    const manager = await actor(MANAGER);
-    const refusing = capsid(
-      503,
-      "the Capsid Worker secret CF_ACCESS_SYNC_TOKEN is not set, so nothing was called",
-    );
-    const out = await membersAction(
-      keyed,
-      manager,
-      form({ intent: "renew", email: WORKER }),
-      NOW,
-      refusing.fetchImpl,
-    );
-    expect(out.result?.text).toContain("Access sync is not set up yet at Capsid");
-    expect((await auditRows())[0]).toMatchObject({ cloudflare: "failed" });
-    const ok = capsid();
-    const retry = await membersAction(keyed, manager, form({ intent: "retry" }), NOW, ok.fetchImpl);
-    expect(retry.result?.ok).toBe(true);
-    expect((await auditRows())[0]).toMatchObject({
-      cloudflare: "accepted",
-      cloudflare_error: null,
-    });
   });
 
   it("lets the Primary Owner set the term dates, with an audit row and no sync", async () => {
@@ -572,7 +503,7 @@ describe("each change, its audit row and the Access sync", () => {
     expect(await auditRows()).toHaveLength(0);
   });
 
-  it("adds back a removed person with their kept name, and never names them as removed to Capsid again", async () => {
+  it("adds back a removed person with their kept name", async () => {
     await seed([
       ...STAFF.filter((r) => r.email !== WORKER),
       {
@@ -583,28 +514,17 @@ describe("each change, its audit row and the Access sync", () => {
         status: "removed",
       },
     ]);
-    await env.DB.prepare(
-      "INSERT INTO member_audit (at, actor, actor_title, action, member_email, cloudflare) VALUES ('2026-09-01T00:00:00.000Z', ?, 'lab_manager', 'remove', ?, 'failed')",
-    )
-      .bind(MANAGER, WORKER)
-      .run();
-    const { bodies, fetchImpl } = capsid();
-    const keyed = { ...testEnv, CAPSID_ACCESS_SYNC_KEY: "k".repeat(40) } as Env;
     await membersAction(
-      keyed,
+      testEnv,
       await actor(MANAGER),
       form({ intent: "add", email: WORKER, name: "", title: "lab_worker", end_date: "" }),
       NOW,
-      fetchImpl,
     );
     expect(await memberRow(WORKER)).toMatchObject({
       name: "Rosa Park",
       status: "active",
       end_date: "2026-12-18",
     });
-    const sent = bodies[0]?.body as { members: string[]; removed: string[] };
-    expect(sent.members).toContain(WORKER);
-    expect(sent.removed).toEqual([]);
   });
 
   it("gives an expired person a new title with the next term end, not their passed date", async () => {
@@ -626,31 +546,5 @@ describe("each change, its audit row and the Access sync", () => {
     );
     expect(out.result?.ok).toBe(true);
     expect(await memberRow(WORKER)).toMatchObject({ title: "lab_manager", end_date: "2026-12-18" });
-  });
-
-  it("settles only the changes its list carried, and sends again for one made while it ran", async () => {
-    const keyed = { ...testEnv, CAPSID_ACCESS_SYNC_KEY: "k".repeat(40) } as Env;
-    const calls: unknown[] = [];
-    const fetchImpl = async (_url: string, init?: RequestInit) => {
-      calls.push(JSON.parse(String(init?.body)));
-      if (calls.length === 1) {
-        // Another manager's change lands while this sync is in flight.
-        await env.DB.prepare(
-          "INSERT INTO member_audit (at, actor, actor_title, action, member_email, cloudflare) VALUES ('2026-10-11T12:00:01.000Z', ?, 'lab_manager', 'renew', ?, 'pending')",
-        )
-          .bind(MANAGER_2, WORKER)
-          .run();
-      }
-      return Response.json({ ok: true });
-    };
-    await membersAction(
-      keyed,
-      await actor(MANAGER),
-      form({ intent: "renew", email: WORKER }),
-      NOW,
-      fetchImpl,
-    );
-    expect(calls).toHaveLength(2);
-    expect((await auditRows()).map((r) => r.cloudflare)).toEqual(["accepted", "accepted"]);
   });
 });

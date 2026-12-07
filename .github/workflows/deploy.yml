@@ -90,7 +90,7 @@ jobs:
   site:
     needs: decide
     if: needs.decide.outputs.deploy == 'true'
-    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@601e8926d36420fa0d587f8f38364e215931df90 # v0.73.0
+    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@272c51ee3b95763319eb39d5928a72df66972186 # v0.74.3
     with:
       worker-name: dustinedwards
       # site-runtime withAdminIdle's key, minted once by the deploy and never shown (devkit "generated-secrets").
@@ -101,6 +101,7 @@ jobs:
       # applied, and `exports` holds only worker entrypoints, so no Durable Object change needs a plain deploy; a deploy that
       # adds one sets gradual-percent to 0 for that deploy.
       gradual-percent: 10
+      gradual-minutes: 10
       health-url: https://dustinedwards.info/health
       keep-assets: build/client
       sha-var: DEPLOY_SHA
@@ -179,7 +180,7 @@ jobs:
   # example and the live Worker's own bindings (mcp/scripts/apply-config.mjs).
   mcp:
     needs: site
-    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@601e8926d36420fa0d587f8f38364e215931df90 # v0.73.0
+    uses: DrDustinEdwards/devkit/.github/workflows/worker-deploy.yml@272c51ee3b95763319eb39d5928a72df66972186 # v0.74.3
     with:
       worker-name: dustinedwards-admin-mcp
       # site-runtime audit-log's signing key (0.85), minted once by the deploy and never shown (devkit "generated-secrets").

@@ -312,14 +312,12 @@ function checkProfile(data, errors) {
     }
     for (const key of ["from", "to"]) {
       const value = presentations[key];
-      if (
-        !(
-          typeof value === "number" &&
-          Number.isInteger(value) &&
-          value >= YEAR_MIN &&
-          value <= YEAR_MAX
-        )
-      ) {
+      if (!(
+        typeof value === "number" &&
+        Number.isInteger(value) &&
+        value >= YEAR_MIN &&
+        value <= YEAR_MAX
+      )) {
         errors.push(`presentations.${key} must be a whole year from ${YEAR_MIN} to ${YEAR_MAX}`);
       }
     }

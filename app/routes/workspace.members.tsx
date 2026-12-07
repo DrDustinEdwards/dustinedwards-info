@@ -49,25 +49,20 @@ export async function action({ context, request }: Route.ActionArgs) {
 }
 
 export default function LabMembers({ loaderData, actionData }: Route.ComponentProps) {
-  const { people, terms, canEditTerms, syncNotice } = loaderData;
+  const { people, terms, canEditTerms } = loaderData;
   const confirm = actionData?.confirm;
   return (
     <>
       <PageHead title="Members" />
-      <p className="cap-muted">
-        Adding or removing a person here changes the Cloudflare Access list.
-      </p>
-      {syncNotice ? (
-        <Banner tone="warn" title="Cloudflare Access is not synced">
-          {syncNotice}
-        </Banner>
-      ) : null}
+      <Banner tone="info" title="This list is the lab's sign-in list">
+        Adding or removing a person here changes who this site lets in, on their next request.
+        Nothing else needs changing.
+      </Banner>
       {confirm ? (
         <Panel title={`Remove ${confirm.name}?`}>
           <p>
-            They are refused on their next request, taken off the lab&apos;s Cloudflare Access list
-            and their seat is freed. Their row stays, marked removed, so their runs and edits keep
-            their name.
+            They are refused on their next request. Their row stays, marked removed, so their runs
+            and edits keep their name.
           </p>
           <Form method="post" reloadDocument>
             <input type="hidden" name="intent" value="remove" />

@@ -1,13 +1,13 @@
 // The /lab-bench workspace's people (drizzle/0030_lab_members.sql). D1 is the source. Read uncached on every request, so a
 // removal or an expiry takes effect on the next click; written only by app/lab/members.server.ts, each change in
 // one batch with its member_audit row.
-import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import type { MemberRow } from "@dustinedwards/site-runtime/members";
 
 import { getDb } from "./client";
 import { memberAudit, memberTerms, members } from "./schema-lab";
 
-export type SyncState = "pending" | "accepted" | "failed" | "not_needed";
+type SyncState = "pending" | "accepted" | "failed" | "not_needed";
 
 export type MemberAuditRow = {
   at: string;
@@ -63,28 +63,6 @@ export async function listTerms(env: Env): Promise<string[]> {
   return rows.map((r) => r.endDate);
 }
 
-/** Each person's latest change and whether the allow list has caught up with it. */
-export async function latestSyncByEmail(
-  env: Env,
-): Promise<Map<string, { cloudflare: SyncState; error: string | null }>> {
-  const latest = getDb(env)
-    .select({ id: sql<number>`max(${memberAudit.id})`.as("id") })
-    .from(memberAudit)
-    .where(sql`${memberAudit.memberEmail} IS NOT NULL`)
-    .groupBy(memberAudit.memberEmail);
-  const rows = await getDb(env)
-    .select({
-      email: memberAudit.memberEmail,
-      cloudflare: memberAudit.cloudflare,
-      error: memberAudit.cloudflareError,
-    })
-    .from(memberAudit)
-    .where(inArray(memberAudit.id, latest));
-  return new Map(
-    rows.map((r) => [r.email as string, { cloudflare: r.cloudflare as SyncState, error: r.error }]),
-  );
-}
-
 /** One person's changes, newest first. */
 export async function memberHistory(env: Env, email: string) {
   return getDb(env)
@@ -92,40 +70,6 @@ export async function memberHistory(env: Env, email: string) {
     .from(memberAudit)
     .where(eq(memberAudit.memberEmail, email))
     .orderBy(desc(memberAudit.id));
-}
-
-/**
- * The emails whose removal or expiry the allow list has not confirmed yet, and who are not active again: their seats
- * are still to free. A person removed and then added back is never named, or Capsid would free a member's seat.
- */
-export async function unsyncedRemovals(env: Env): Promise<string[]> {
-  const rows = await getDb(env)
-    .selectDistinct({ email: memberAudit.memberEmail })
-    .from(memberAudit)
-    .innerJoin(members, eq(members.email, memberAudit.memberEmail))
-    .where(
-      sql`${memberAudit.cloudflare} IN ('pending', 'failed') AND ${memberAudit.action} IN ('remove', 'expire') AND ${members.status} <> 'active'`,
-    );
-  return rows.map((r) => r.email).filter((e): e is string => !!e);
-}
-
-/** The newest audit row's id, or 0: a sync settles only the changes that existed when it read the list. */
-export async function latestAuditId(env: Env): Promise<number> {
-  const row = await getDb(env)
-    .select({ id: sql<number>`coalesce(max(${memberAudit.id}), 0)` })
-    .from(memberAudit)
-    .get();
-  return row?.id ?? 0;
-}
-
-/** Whether a change newer than `id` still waits on Access: another sync must carry it. */
-export async function pendingAfter(env: Env, id: number): Promise<boolean> {
-  const row = await getDb(env)
-    .select({ id: memberAudit.id })
-    .from(memberAudit)
-    .where(and(gt(memberAudit.id, id), eq(memberAudit.cloudflare, "pending")))
-    .get();
-  return !!row;
 }
 
 function auditValues(audit: MemberAuditRow) {
@@ -215,22 +159,4 @@ export async function writeTerms(
     ...dates.map((endDate) => db.insert(memberTerms).values({ endDate, addedBy: actorEmail })),
     db.insert(memberAudit).values(auditValues(audit)),
   ]);
-}
-
-/**
- * Records the Access sync's answer on every change up to `uptoId` still waiting on it: one sync carries the whole list
- * as it stood when it was read, so it settles every change before that and none after.
- */
-export async function recordSync(
-  env: Env,
-  state: "accepted" | "failed",
-  error: string | null,
-  uptoId: number,
-): Promise<void> {
-  await getDb(env)
-    .update(memberAudit)
-    .set({ cloudflare: state, cloudflareError: error })
-    .where(
-      and(inArray(memberAudit.cloudflare, ["pending", "failed"]), lte(memberAudit.id, uptoId)),
-    );
 }
