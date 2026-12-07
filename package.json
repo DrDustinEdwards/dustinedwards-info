@@ -88,7 +88,7 @@
     "hast-util-to-string": "3.0.1",
     "hastscript": "9.0.3",
     "htmlparser2": "12.0.0",
-    "image-size": "2.1.0",
+    "image-size": "2.3.0",
     "katex": "0.18.2",
     "linkedom": "0.18.15",
     "mdast-util-gfm": "3.1.0",
