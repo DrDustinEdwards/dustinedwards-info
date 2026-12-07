@@ -10,6 +10,9 @@ name: Hygiene
 
 on:
   pull_request:
+  # A refresh pull request is opened with GITHUB_TOKEN, which starts no workflow from it, so system-model.yml dispatches this one
+  # on the branch; the required "Route weight" check lands on the head, and with no pull request to compare it builds.
+  workflow_dispatch:
 
 concurrency:
   group: hygiene-${{ github.ref }}
