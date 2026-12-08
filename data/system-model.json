@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-12-06",
+  "as_of": "2026-12-08",
   "systems": [
     {
       "id": "capsid",
@@ -151,6 +151,16 @@
       "repos": [
         "https://github.com/DrDustinEdwards/julieedwards-info"
       ]
+    },
+    {
+      "id": "indgamers",
+      "name": "Ind[ie] Gamers",
+      "short": "Ind[ie]",
+      "family": "site",
+      "ring": "used",
+      "private": true,
+      "description": "The site of Ind[ie] Gamers, an independent game studio. Its devlog posts and game pages live in D1 and are written through Carrel.",
+      "domain": "indgamers.com"
     },
     {
       "id": "foxing",
@@ -1334,6 +1344,46 @@
       "description": "At 03:37 UTC, dumps the D1 database with d1-dump. Every minute, publishes the updates Carrel scheduled."
     },
     {
+      "id": "indgamers-worker",
+      "system": "indgamers",
+      "name": "Site Worker",
+      "kind": "worker",
+      "technology": "React Router 8 on a Cloudflare Worker",
+      "description": "Serves the studio's pages, its devlog and the mailing list signup."
+    },
+    {
+      "id": "indgamers-db",
+      "system": "indgamers",
+      "name": "indgamers",
+      "kind": "database",
+      "technology": "D1",
+      "description": "Devlog posts, game pages and mailing list subscribers."
+    },
+    {
+      "id": "indgamers-backups",
+      "system": "indgamers",
+      "name": "indgamers-backups",
+      "kind": "bucket",
+      "technology": "R2",
+      "description": "The nightly D1 dumps."
+    },
+    {
+      "id": "indgamers-media",
+      "system": "indgamers",
+      "name": "indgamers-media",
+      "kind": "bucket",
+      "technology": "R2",
+      "description": "The site's images."
+    },
+    {
+      "id": "indgamers-cron",
+      "system": "indgamers",
+      "name": "Nightly backup",
+      "kind": "cron",
+      "technology": "Workers cron trigger",
+      "description": "At 03:37 UTC, dumps the D1 database with d1-dump. Every minute, publishes the updates Carrel scheduled."
+    },
+    {
       "id": "capsid-backups-mirror",
       "system": "capsid-backups",
       "name": "Nightly copy",
@@ -2396,6 +2446,36 @@
       "kind": "reads"
     },
     {
+      "id": "indgamers-worker--reads--indgamers-db",
+      "from": "indgamers-worker",
+      "to": "indgamers-db",
+      "kind": "reads"
+    },
+    {
+      "id": "indgamers-worker--writes--indgamers-media",
+      "from": "indgamers-worker",
+      "to": "indgamers-media",
+      "kind": "writes"
+    },
+    {
+      "id": "indgamers-cron--reads--indgamers-db",
+      "from": "indgamers-cron",
+      "to": "indgamers-db",
+      "kind": "reads"
+    },
+    {
+      "id": "indgamers-cron--writes--indgamers-backups",
+      "from": "indgamers-cron",
+      "to": "indgamers-backups",
+      "kind": "writes"
+    },
+    {
+      "id": "capsid-backups-mirror--reads--indgamers-backups",
+      "from": "capsid-backups-mirror",
+      "to": "indgamers-backups",
+      "kind": "reads"
+    },
+    {
       "id": "capsid-backups-mirror--reads--carrel-backups",
       "from": "capsid-backups-mirror",
       "to": "carrel-backups",
@@ -2444,6 +2524,12 @@
       "kind": "publishes-to"
     },
     {
+      "id": "carrel--publishes-to--indgamers",
+      "from": "carrel",
+      "to": "indgamers",
+      "kind": "publishes-to"
+    },
+    {
       "id": "carrel--publishes-to--foxhound",
       "from": "carrel",
       "to": "foxhound",
@@ -2465,6 +2551,12 @@
       "id": "capsid--coordinates--julieedwards-info",
       "from": "capsid",
       "to": "julieedwards-info",
+      "kind": "coordinates"
+    },
+    {
+      "id": "capsid--coordinates--indgamers",
+      "from": "capsid",
+      "to": "indgamers",
       "kind": "coordinates"
     },
     {
@@ -2782,6 +2874,42 @@
     {
       "id": "julieedwards-info--installs--capsomer",
       "from": "julieedwards-info",
+      "to": "capsomer",
+      "kind": "installs"
+    },
+    {
+      "id": "indgamers--installs--prelum",
+      "from": "indgamers",
+      "to": "prelum",
+      "kind": "installs"
+    },
+    {
+      "id": "indgamers--installs--d1-dump",
+      "from": "indgamers",
+      "to": "d1-dump",
+      "kind": "installs"
+    },
+    {
+      "id": "indgamers--installs--devkit",
+      "from": "indgamers",
+      "to": "devkit",
+      "kind": "installs"
+    },
+    {
+      "id": "indgamers--installs--site-api",
+      "from": "indgamers",
+      "to": "site-api",
+      "kind": "installs"
+    },
+    {
+      "id": "indgamers--installs--site-runtime",
+      "from": "indgamers",
+      "to": "site-runtime",
+      "kind": "installs"
+    },
+    {
+      "id": "indgamers--installs--capsomer",
+      "from": "indgamers",
       "to": "capsomer",
       "kind": "installs"
     },
@@ -3129,10 +3257,10 @@
     }
   ],
   "counts": {
-    "systems": 21,
+    "systems": 22,
     "public": 20,
-    "private": 1,
-    "containers": 139,
-    "relationships": 250
+    "private": 2,
+    "containers": 144,
+    "relationships": 263
   }
 }
