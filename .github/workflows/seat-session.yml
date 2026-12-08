@@ -223,7 +223,7 @@ jobs:
 
       # The subscription token and nothing else: an ANTHROPIC_API_KEY in the
       # environment would outrank it and bill the API.
-      - uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
+      - uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8 # v1.0.291
         id: session
         # MCP tools load at startup. "Unset, Claude Code defers all MCP tools by
         # default ... `false` loads all tools upfront" (code.claude.com/docs/en/env-vars,
