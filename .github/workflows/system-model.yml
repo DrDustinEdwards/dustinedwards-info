@@ -122,3 +122,32 @@ jobs:
           gh workflow run checks.yml --ref "$BRANCH"
           gh workflow run systems-map.yml --ref "$BRANCH"
           gh workflow run hygiene.yml --ref "$BRANCH"
+
+      # A branch pushed by github-actions[bot] gets its pull request runs held for approval, and a
+      # held run reports none of its checks: pull request 1188 (2026-12-08) could not merge because
+      # ci.yml's run stayed held, so "Gates, clean checkout" and "Admin MCP, clean checkout" stayed
+      # expected next to the green dispatched runs. This step gives the approval a person gives with
+      # "Approve and run", on this workflow's own data-only branch (Dustin, 2026-12-08: the workflow
+      # approves its own runs; no extra token). Every state is logged, so a run this step cannot
+      # approve shows in the log.
+      - name: Approve the held pull request runs
+        if: steps.refresh.outputs.changed == 'true' && steps.refresh.outputs.same_as_open != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          for attempt in 1 2 3 4 5 6; do
+            sleep 10
+            for wf in ci.yml checks.yml systems-map.yml hygiene.yml footer.yml; do
+              gh api "repos/$REPO/actions/workflows/$wf/runs?head_sha=$sha&event=pull_request" \
+                --jq '.workflow_runs[] | [.id, "'"$wf"'", .status, (.conclusion // "-")] | @tsv'
+            done | tee "$RUNNER_TEMP/runs.tsv"
+            [ -s "$RUNNER_TEMP/runs.tsv" ] && break
+          done
+          while IFS=$'\t' read -r id wf status conclusion; do
+            if [ "$status" = "action_required" ] || [ "$conclusion" = "action_required" ]; then
+              echo "approving $wf run $id"
+              gh api -X POST "repos/$REPO/actions/runs/$id/approve"
+            fi
+          done < "$RUNNER_TEMP/runs.tsv"
