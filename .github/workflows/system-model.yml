@@ -155,5 +155,5 @@ jobs:
                 held=1
               fi
             done < "$RUNNER_TEMP/runs.tsv"
-            [ "$(wc -l < "$RUNNER_TEMP/runs.tsv")" -ge 5 ] && [ "$held" = 0 ] && break
+            [ "$(cut -f2 "$RUNNER_TEMP/runs.tsv" | sort -u | wc -l)" -ge 5 ] && [ "$held" = 0 ] && break
           done
