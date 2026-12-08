@@ -137,17 +137,23 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           sha=$(git rev-parse HEAD)
-          for _ in 1 2 3 4 5 6; do
+          # Each pass lists the five workflows' runs, approves any held one and stops once all five
+          # have a run and none is held; a run that registers late is caught by the next pass.
+          for _ in 1 2 3 4 5 6 7 8; do
             sleep 10
+            : > "$RUNNER_TEMP/runs.tsv"
             for wf in ci.yml checks.yml systems-map.yml hygiene.yml footer.yml; do
               gh api "repos/$REPO/actions/workflows/$wf/runs?head_sha=$sha&event=pull_request" \
-                --jq '.workflow_runs[] | [.id, "'"$wf"'", .status, (.conclusion // "-")] | @tsv'
-            done | tee "$RUNNER_TEMP/runs.tsv"
-            [ -s "$RUNNER_TEMP/runs.tsv" ] && break
+                --jq '.workflow_runs[] | [.id, "'"$wf"'", .status, (.conclusion // "-")] | @tsv' >> "$RUNNER_TEMP/runs.tsv"
+            done
+            cat "$RUNNER_TEMP/runs.tsv"
+            held=0
+            while IFS=$'\t' read -r id wf status conclusion; do
+              if [ "$status" = "action_required" ] || [ "$conclusion" = "action_required" ]; then
+                echo "approving $wf run $id"
+                gh api -X POST "repos/$REPO/actions/runs/$id/approve"
+                held=1
+              fi
+            done < "$RUNNER_TEMP/runs.tsv"
+            [ "$(wc -l < "$RUNNER_TEMP/runs.tsv")" -ge 5 ] && [ "$held" = 0 ] && break
           done
-          while IFS=$'\t' read -r id wf status conclusion; do
-            if [ "$status" = "action_required" ] || [ "$conclusion" = "action_required" ]; then
-              echo "approving $wf run $id"
-              gh api -X POST "repos/$REPO/actions/runs/$id/approve"
-            fi
-          done < "$RUNNER_TEMP/runs.tsv"
