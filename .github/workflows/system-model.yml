@@ -155,5 +155,7 @@ jobs:
                 held=1
               fi
             done < "$RUNNER_TEMP/runs.tsv"
-            [ "$(cut -f2 "$RUNNER_TEMP/runs.tsv" | sort -u | wc -l)" -ge 5 ] && [ "$held" = 0 ] && break
+            [ "$(cut -f2 "$RUNNER_TEMP/runs.tsv" | sort -u | wc -l)" -ge 5 ] && [ "$held" = 0 ] && exit 0
           done
+          echo "::error::the pull request runs were not all listed and approved after eight passes"
+          exit 1
