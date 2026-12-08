@@ -137,7 +137,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           sha=$(git rev-parse HEAD)
-          for attempt in 1 2 3 4 5 6; do
+          for _ in 1 2 3 4 5 6; do
             sleep 10
             for wf in ci.yml checks.yml systems-map.yml hygiene.yml footer.yml; do
               gh api "repos/$REPO/actions/workflows/$wf/runs?head_sha=$sha&event=pull_request" \
