@@ -350,6 +350,7 @@ function photoObject(origin: string, photo: { key: string; width: number; height
     height: photo.height,
     creator: { "@type": "Organization", name: "Tarleton State University" },
     creditText: "Tarleton State University",
+    copyrightNotice: "© Tarleton State University",
   };
 }
 
