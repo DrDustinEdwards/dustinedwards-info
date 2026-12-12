@@ -1,6 +1,6 @@
 /**
  * The one message the webmention route sends and the queue consumer reads. The queue name is here so
- * `queue()` routes a batch by it; the binding and its consumer settings are in wrangler.jsonc.
+ * `queue()` routes a batch by it; the binding and its consumer settings are in cloudflare.config.ts.
  */
 
 export const WEBMENTION_VERIFY_QUEUE = "dustinedwards-webmention-verify";

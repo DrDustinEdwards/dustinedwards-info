@@ -205,7 +205,7 @@ PDF is a function of them.
 Offline, `npm run build:cv-pdf [-- --out <path>]` renders the same document with headless Chrome to
 `build/dustin-edwards-cv.pdf`, to look at a layout or font change without a save. It never writes under `public/`.
 
-Browser Run is a Worker binding (`"browser": {"binding": "BROWSER"}`, `wrangler.jsonc.example`), with no token and no
+Browser Run is a Worker binding (`"browser": {"binding": "BROWSER"}`, `cloudflare.config.ts`), with no token and no
 dashboard opt-in. `quickAction` has no local emulation, so the Worker tests mock the binding
 (`test/worker/cv-pdf.test.ts`); the real one is exercised only on a deployed Worker.
 
