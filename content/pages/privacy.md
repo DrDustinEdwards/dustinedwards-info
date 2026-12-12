@@ -2,70 +2,86 @@
 path: /privacy
 title: "Privacy"
 seo_title: "Privacy | {{identity.name}}"
-description: "What this site records, what it does not, and where each of those facts lives in the code."
+description: "What this site collects, who else handles it, how long it is kept and what you can ask for."
 schema_type: WebPage
 ---
 
-What this site records, what it does not, and where each of those facts lives in the code. Every statement here describes something the source does; nothing is aspirational.
+## Who runs this site
 
-## Page views
+This is Dustin Edwards's site (dustinedwards.info). Write to [privacy@dustinedwards.info](mailto:privacy@dustinedwards.info) with any question about your information.
 
-This site keeps no record of visitors in its own database. Page views are counted by **Cloudflare Web Analytics**, which Cloudflare switches on for this domain and which adds one small script to each page as it is delivered. The script measures that the page was viewed and how fast it loaded, and reports back to this site’s own address. Cloudflare says Web Analytics does not collect visitors’ personal data; the figures the site owner sees are totals by page, country and browser type, never a list of people.
+## What every visit leaves
 
-That script is the one thing on a page that this repository does not write: the site’s security policy names that single file as the only outside script it allows, so nothing else from another company can run. Cloudflare also counts requests as they pass through its network, which is how it tells search crawlers and AI crawlers apart from readers.
-
-How long Cloudflare keeps those figures is Cloudflare’s retention policy, not a setting in this repository. This page does not quote a number it does not control.
+- Cloudflare, which serves this site, keeps a log of each request for 7 days. A log entry holds the page address, your IP address, the headers your browser sent and any cookies it sent with them. One request in ten also gets a trace, a record of the steps the server took to answer and how long each took. The site's owner reads these logs to find what went wrong. They go to no one else, and the site does not use them to count or follow readers.
+- Cloudflare Web Analytics counts page views and how fast pages load. It sets no cookie, and Cloudflare says it does not collect visitors' personal data.
+- When the server hits an error, a report goes to Sentry. It says what failed and which page, by path, and carries no IP address, cookie, email address or anything else that identifies you. No Sentry script runs in your browser.
+- When someone asks for a page that does not exist, the site counts it by its path (nothing after a question mark), the site that linked to it and the day. The count holds no IP address and no browser name, and it is deleted after 90 days.
+- Your browser may report to this site that it blocked something a page tried to load, and how long its slowest click or key press took. A report names the page and the element involved and carries no IP address, cookie or identifier. It is written to the same log as above and stored nowhere else.
 
 ## Asking a question
 
-The search page has an optional Ask feature. Using it sends your question to a language model running on Cloudflare’s network, together with passages from this site that matched it. The answer is generated from those passages.
+The search page has an optional Ask feature. Using it sends your question to a language model running on Cloudflare's network, together with passages from this site that matched it, and the answer is written from those passages.
 
-Answers are cached for seven days, keyed by a hash of the question, so that the same question asked twice does not bill a second generation. The cache holds the question’s hash, the answer, and which passages it drew on. It does not hold who asked.
+Answers are cached for 7 days, keyed by a hash of the question. The cache holds that hash, the answer and which passages it drew on, and does not hold who asked.
 
-The feature is opt-in per question: classic search never reaches it, and a page that is not searched never sends anything anywhere.
+Classic search never reaches the model, and a page you do not search sends nothing.
 
-## Missing pages and empty searches
+## Empty searches
 
-Two small counts help find what is broken or missing. When someone asks for a page that does not exist, the site counts it once a day: the missing address (without anything after a `?`), the name of the site whose link led there, if any, and how many times. When a search finds nothing, the site keeps the words searched for, how often they were searched, and when. Neither count holds an IP address, a cookie or anything else that could identify who asked, and both are deleted: a missing page's count after 90 days, a search 90 days after it was last made.
-
-## Page performance and security reports
-
-This site sends a Content Security Policy, and browsers report violations of it to an endpoint here. Those reports are written to the Worker’s log stream verbatim. A report is generated by your browser and describes the page and the resource that was blocked; it is a debugging signal about the site, not about you. The same address also receives the slowest interaction timings of the page you are on (how long a click or key press took to show a result), with the page address (origin and path), a CSS selector naming the element you used and the address of the script involved, and reports from the browser's Trusted Types check (the name of the sink and the script address, never any text). These carry no IP address, cookie or identifier.
+When a search finds nothing, the site keeps the words searched for, how often they were searched and when. It holds no IP address, cookie or anything else that identifies who searched, and deletes the words 90 days after the last search for them.
 
 ## Mentions from other sites
 
-Another site can tell this one that it has linked to a post here. When that happens, this site fetches the page that was named and stores four things: the address of that page, which post it linked to, an author name read from the page if it publishes one, and a short excerpt of the text around the link. It does not store the IP address of whoever sent it. Nothing appears anywhere on the site until it has been approved by hand, and until then it is visible only to the administrator.
+Another site can tell this one that it linked to a post here. The site then fetches the page named and stores its address, which post it linked to, an author name if the page publishes one, and a short excerpt of the text around the link. It does not store the IP address of whoever sent it. Nothing shows until the site's owner approves it by hand.
 
-## Cookies and storage on your device
+## The lab workspace
 
-If you only read the site, there is one cookie and one stored value. The cookie is called `theme`, holds `light` or `dark`, and lasts a year. The stored value is `cap-theme` in your browser's local storage, with the same choice, so a private page of this site can read it. You have both only if you have used the theme button; until then the site follows your device and stores nothing. Nothing else is stored on your device.
+Signing in is only for the site's owner and the members of the lab workspace, through Cloudflare Access. The workspace keeps a list of its members: email address, name, title, start and end dates and status, with every change to a member, who made it and the row before and after. The list is not public.
 
-Signing in is for the administrator and the members of the lab workspace, and only for them. It uses the Cloudflare Access cookie, plus a `__Host-admin-seen` or `__Host-lab-seen` cookie that records when you last made a request, so an hour of idle signs you out. If you have not signed in, you have none of these.
+## Playing the podcast
 
-## Lab members
+If you play the episode on the home page, your browser loads the audio from the Germomics podcast's host, by way of OP3, the download counter the show uses.
 
-The lab workspace keeps a list of its members: email address, name, title, start and end dates and status. Every change to a member is also kept, with the person who made it and the row before and after. The list is not public.
+## Pictures the owner uploads
 
-## Who else is involved
+When the site's owner asks for suggested tags and alt text for a picture uploaded to the media library, the picture goes to Anthropic. Nothing a visitor does or sends goes to Anthropic.
 
-**Cloudflare** runs everything: the Worker that serves these pages, the database, the file storage, the page-view analytics described above, and the model that answers Ask questions. The one script a page runs that this site did not write is Cloudflare’s analytics script, served from Cloudflare’s own address; no other company’s script runs on any page.
+## The owner's tool address
 
-Cloudflare also keeps a log of each request the Worker handles, for seven days, so the site’s owner can find what went wrong. A log entry holds the page address (a preview link’s code included), your IP address, the headers your browser sent and any cookies with them. One request in ten also gets a trace: the steps the server took to answer and how long each took, with the same page address. This covers every request, the reports and questions described above included. These logs stay with Cloudflare: the site sends them to no one else, Sentry included, and does not use them to count or follow readers.
+`admin-mcp.dustinedwards.info` is not a page for readers. A test request there keeps its method, the names of its headers, the software name and version a connecting program announces, and the time, for 14 days. It keeps no IP address, no User-Agent and no credential.
 
-**The Germomics podcast host** is reached only if you play the episode on the home page: playing it loads the audio from the podcast’s host, by way of OP3, the download counter the show uses.
+## Cookies and what your browser keeps
 
-**Sentry** receives a report when the server hits an error: what failed, with the page’s address cut to its path (nothing after a `?`, and a preview link’s code removed). A report never carries an IP address, a cookie, an email address or anything else that identifies a reader, and no Sentry script runs on any page.
+- `theme` (cookie): your light or dark choice, set only if you use the theme button. Kept a year.
+- `cap-theme` (local storage): the same choice, so a private page of this site can read it. Kept until you clear your browser's data.
+- `CF_Authorization`, `__Host-admin-seen`, `__Host-lab-seen` (cookie): the owner's and lab members' sign-in and when they last made a request, so an hour idle signs them out; you have none of these unless you sign in. Kept the sign-in session.
+- Nothing else is stored on your device.
 
-**Anthropic** receives a picture the site's owner uploads to the media library, when the owner asks for suggested tags and alt text. Nothing a visitor does or sends goes to Anthropic.
+There are no advertising cookies and no cross-site tracking.
 
-**Cloudflare Access** signs in the administrators and lab members. It is reached only from the admin and lab addresses, and only by the people it is set up to let in.
+## Who else handles your information
 
-**The administrator's tool address** (`admin-mcp.dustinedwards.info`) is not a page for readers. A test request there keeps its method, the names of its headers, the software name and version a connecting program announces, and the time, for 14 days. It keeps no IP address, no User-Agent and no credential.
+- Cloudflare runs the site: the servers, the database, the file storage, the logs and the page counts above.
+- Sentry receives the error reports above.
+- Amazon Web Services stores a nightly backup copy of the site's database and files, encrypted, in a private storage bucket. Its [privacy notice](https://aws.amazon.com/privacy/) covers what it keeps.
+- Anthropic suggests tags and alt text for the pictures above. Its [privacy policy](https://www.anthropic.com/legal/privacy) covers what it keeps.
+- OP3 counts downloads of the podcast audio. Its [privacy policy](https://op3.dev/privacy) covers what it keeps.
 
-## Checking any of this
+## How long it is kept
 
-The repository is the authority for every claim above, and [the colophon](/colophon) describes how the site is built. If this page and the code ever disagree, the code is right and this page is a bug.
+- Cloudflare's logs and traces: 7 days.
+- The missing-page count: 90 days.
+- Ask answers: 7 days. Empty searches: 90 days after the last search. Owner tool requests: 14 days.
+- Backup copies: 14 days for each night's, 56 days for the first of each week and about six months for the first of each month. Deleting something from the site does not change a backup already made.
 
-## Questions about privacy
+## Your choices
 
-Email [privacy@dustinedwards.info](mailto:privacy@dustinedwards.info) about anything on this page, or to ask what the site holds that concerns you.
+You can ask what this site holds about you, ask to correct it, or ask to delete it. Write to [privacy@dustinedwards.info](mailto:privacy@dustinedwards.info).
+
+This site does not sell your information and does not share it for advertising. It does not follow you from site to site, so a Do Not Track or Global Privacy Control signal changes nothing: there is nothing to turn off.
+
+This site is not meant for children under 13, and it does not knowingly collect their information.
+
+## Changes to this page
+
+The date at the top shows when this page last changed. A change to what the site collects or who receives it is made here.
