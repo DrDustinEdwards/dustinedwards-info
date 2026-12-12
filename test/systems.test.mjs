@@ -103,8 +103,14 @@ await test("the daily refresh writes only a checked model that says something ne
   let served = fixture();
   // Core's repo, example/core, as the raw host serves it; every other path there is a 404.
   let wrangler = { name: "core", d1_databases: [] };
+  // A site on cf 1 declares its Worker in cloudflare.config.ts instead; once it has one, that is the config read.
+  /** @type {string | null} */
+  let cloudflareConfig = null;
   const server = createServer((req, res) => {
     if (req.url?.startsWith("/raw/")) {
+      if (req.url === "/raw/example/core/HEAD/cloudflare.config.ts" && cloudflareConfig !== null) {
+        return res.end(cloudflareConfig);
+      }
       res.statusCode = req.url === "/raw/example/core/HEAD/wrangler.jsonc" ? 200 : 404;
       return res.end(`// A comment, as in the real ones.\n${JSON.stringify(wrangler)}`);
     }
@@ -202,6 +208,21 @@ await test("the daily refresh writes only a checked model that says something ne
     wrangler = { ...wrangler, r2_buckets: [{ binding: "MEDIA", bucket_name: "core-media" }] };
     run = await refresh();
     assert.notEqual(run.code, 0, "a part the model leaves out was accepted");
+    assert.match(run.stderr, /core: 1 bucket in Wrangler \(core-media\), 0 in the model/);
+    assert.equal(read(file, "utf8"), before, "a model missing a part was written");
+
+    // The same check on a cloudflare.config.ts: a bucket written as a preview-or-live name is read as the live one,
+    // and a part the model leaves out fails the run, named.
+    wrangler = { name: "core", d1_databases: [] };
+    cloudflareConfig = `export default defineConfig(({ isPreview }) => ({
+      worker: { name: "core" },
+      env: {
+        MEDIA: bindings.r2({ name: isPreview ? "core-preview-media" : "core-media" }),
+        DB: bindings.d1({ name: "core", id: ZERO }),
+      },
+    }));`;
+    run = await refresh();
+    assert.notEqual(run.code, 0, "a part a cloudflare.config.ts declares was left out");
     assert.match(run.stderr, /core: 1 bucket in Wrangler \(core-media\), 0 in the model/);
     assert.equal(read(file, "utf8"), before, "a model missing a part was written");
   } finally {

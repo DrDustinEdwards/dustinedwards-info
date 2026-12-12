@@ -15,15 +15,55 @@ import { ts } from "@dustinedwards/devkit/node/syntax";
 // systems: the site and the admin MCP (mcp/); so do Foxing's and Foxhound's.
 /** @type {Record<string, string[]>} */
 const CONFIGS = {
-  "dustinedwards-info": ["wrangler.jsonc.example"],
+  "dustinedwards-info": ["cloudflare.config.ts"],
   "dustinedwards-mcp": ["mcp/wrangler.jsonc.example"],
   foxing: ["apps/web/wrangler.jsonc.example"],
   "foxing-mcp": ["mcp/wrangler.jsonc.example"],
-  foxhound: ["wrangler.jsonc"],
+  foxhound: ["cloudflare.config.ts"],
   "foxhound-mcp": ["mcp/wrangler.jsonc"],
 };
-// Otherwise the first of these the repo has. A gitignored wrangler.jsonc leaves its example.
-const ROOT_CONFIGS = ["wrangler.jsonc", "wrangler.jsonc.example", "wrangler.json"];
+// Otherwise the first of these the repo has. A site on cf 1 declares its Worker in cloudflare.config.ts; a gitignored
+// wrangler.jsonc leaves its example.
+const ROOT_CONFIGS = [
+  "cloudflare.config.ts",
+  "wrangler.jsonc",
+  "wrangler.jsonc.example",
+  "wrangler.json",
+];
+
+/**
+ * The parts a cloudflare.config.ts declares, read as text: the file is TypeScript that a deploy evaluates, and this
+ * check only needs the names. Each part has one spelling in the sites' configs: `worker: { name: "x"`, `bindings.d1({
+ * name: ... })`, `bindings.r2({ name: ... })`, `NAME: bindings.kv(`, `bindings.queue({ name: "x"` or `triggers.queue({
+ * name: "x"`, and `triggers.scheduled(`. A name written `isPreview ? "preview" : "live"` is read as its last string,
+ * the production one. A dead-letter queue is not read: it counts with the queue it serves, as in a Wrangler config.
+ *
+ * @param {string} text
+ * @returns {[string, string][]} [kind, name]
+ */
+export function cloudflareConfigPartsOf(text) {
+  /** @type {[string, string][]} */
+  const parts = [];
+  const worker = text.match(/\bworker:\s*\{\s*name:\s*"([^"]+)"/)?.[1];
+  if (worker) parts.push(["worker", worker]);
+  /** @param {string} kind @param {string} call */
+  const named = (kind, call) => {
+    for (const m of text.matchAll(
+      new RegExp(`bindings\\.${call}\\(\\{\\s*name:\\s*([^,}]*)`, "g"),
+    )) {
+      const literals = [...m[1].matchAll(/"([^"]+)"/g)];
+      const last = literals.at(-1)?.[1];
+      if (last) parts.push([kind, last]);
+    }
+  };
+  named("database", "d1");
+  named("bucket", "r2");
+  for (const m of text.matchAll(/\b(\w+):\s*bindings\.kv\(/g)) parts.push(["kv", m[1]]);
+  for (const m of text.matchAll(/(?:bindings|triggers)\.queue\(\{\s*name:\s*"([^"]+)"/g))
+    parts.push(["queue", m[1]]);
+  if (worker && /triggers\.scheduled\(/.test(text)) parts.push(["cron", worker]);
+  return parts;
+}
 
 /**
  * Each part once per system, keyed by what names the resource: two Workers binding one APP_KV
@@ -63,15 +103,21 @@ export async function undeclaredParts(model, raw) {
       skipped.push(`${system.id} (${system.private ? "private" : "no GitHub repo"})`);
       continue;
     }
+    /** @type {[string, string][][]} */
     const configs = [];
     for (const path of CONFIGS[system.id] ?? ROOT_CONFIGS) {
       const url = `${raw}/${slug}/HEAD/${path}`;
       const response = await fetch(url);
       if (response.status === 404) continue;
       if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
-      const parsed = ts.parseConfigFileTextToJson(path, await response.text());
-      if (parsed.error) throw new Error(`${url} is not valid JSONC`);
-      configs.push(parsed.config);
+      const text = await response.text();
+      if (path.endsWith(".ts")) {
+        configs.push(cloudflareConfigPartsOf(text));
+      } else {
+        const parsed = ts.parseConfigFileTextToJson(path, text);
+        if (parsed.error) throw new Error(`${url} is not valid JSONC`);
+        configs.push(configPartsOf(parsed.config));
+      }
       if (!CONFIGS[system.id]) break;
     }
     if (!configs.length) {
@@ -81,7 +127,7 @@ export async function undeclaredParts(model, raw) {
     checked.push(system.id);
     /** @type {Map<string, Set<string>>} */
     const declared = new Map();
-    for (const [kind, name] of configs.flatMap(configPartsOf))
+    for (const [kind, name] of configs.flat())
       declared.set(kind, (declared.get(kind) ?? new Set()).add(name));
     for (const [kind, names] of declared) {
       const kinds = DRAWN_AS[kind] ?? [kind];
