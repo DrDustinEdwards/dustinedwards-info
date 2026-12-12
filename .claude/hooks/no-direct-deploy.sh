@@ -355,7 +355,8 @@ CF_SEGMENT = r"(?i)(?<![\w./-])cf(?:\.(?:exe|cmd|bat|ps1))?(?![\w.-])((?:[^|;&\x
 for m in re.finditer(CF_SEGMENT, cmd):
     flags = [a for a in m.group(1).split() if a.startswith("-")]
     args = [a.lower() for a in m.group(1).split() if not a.startswith("-")]
-    if args and args[0] == "deploy" and "--dry-run" not in flags and not outside_at(m.start()):
+    # ANY word, not the first, so a global option with a value before it (`cf --env prod deploy`) cannot hide the verb.
+    if "deploy" in args and "--dry-run" not in flags and not outside_at(m.start()):
         sys.exit(6)
 
 sys.exit(0)

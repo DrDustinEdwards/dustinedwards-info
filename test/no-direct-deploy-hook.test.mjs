@@ -22,6 +22,8 @@ const cases = [
   ["npx wrangler deploy --dry-run", 0],
   ["npx cf deploy --prebuilt --mode production", 2],
   ["CF.exe deploy", 2],
+  ["cf --env prod deploy", 2],
+  ["cf -c other.ts deploy --prebuilt", 2],
   ["cf deploy --dry-run", 0],
   ["cf d1 migrations list dustinedwards", 0],
   ["echo cf-deploy docs/cf/deploy.md", 0],
