@@ -1,8 +1,9 @@
 // What wrangler needs to run the local database: `wrangler d1 migrations apply dustinedwards --local` (the CI steps and
 // `npm run build:stack` read it) and the local state the Vite plugin shares (.wrangler/state, vite.config.ts persistState).
-// The Worker's real configuration is cloudflare.config.ts (cf 1 and the Vite plugin 2 read only that), and a deploy never
-// reads this file. The id is the placeholder cloudflare.config.ts uses when no cloudflare.ids.json exists, because a local
-// database is stored under the hash of its id: the two must agree.
+// The install copies this to wrangler.jsonc (gitignored) when that is missing. The Worker's real configuration is
+// cloudflare.config.ts (cf 1 and the Vite plugin 2 read only that), and a deploy never reads this file. The id is the
+// placeholder cloudflare.config.ts uses when no cloudflare.ids.json exists, because a local database is stored under the
+// hash of its id: the two must agree.
 {
 	"name": "dustinedwards",
 	"d1_databases": [

@@ -137,10 +137,11 @@ export default defineConfig(({ isPreview }) => {
       // Custom Domain that fetches its own hostname gets a 522 (Cloudflare error 522 docs); with it the site API webmention
       // hook reads the live page through the public front door.
       compatibilityFlags: ["enable_request_signal", "nodejs_als", "global_fetch_strictly_public"],
-      // Run the gateway next to D1 (primary in ENAM). A page or API call waits on D1 round trips, each a few ms from there
-      // instead of tens of ms or more from the visitor's colo. Static assets and stored pages are still served from the
-      // visitor's colo; the Renderer and the cron read the nearest copy instead (site-runtime ./d1-session).
-      placement: { region: "aws:us-east-1" },
+      // Run the gateway next to D1. The primary is in Chicago (Workers traces, D1 `served_by_colo` ORD, 2026-12-12), so the
+      // hint is Azure's Chicago region: with aws:us-east-1 (Virginia) each gateway D1 trip took a median 42 ms, as txasm's did
+      // before its move to the same region (48 -> 17 ms). Static assets and stored pages are still served from the visitor's
+      // colo; the Renderer and the cron read the nearest copy instead (site-runtime ./d1-session).
+      placement: { region: "azure:northcentralus" },
       entrypoint: "./workers/app.ts",
       // The real domain, as Custom Domains: the zone has no A or CNAME for either name, because a Custom Domain creates its
       // own proxied record. THIS LIST IS THE SOURCE OF TRUTH: a deploy removes a domain attached by hand and missing here.
@@ -151,19 +152,14 @@ export default defineConfig(({ isPreview }) => {
       // layout there, because Access guards /admin on the real domain; the Worker refuses a person there (no Access token is
       // ever minted for it) and sends X-Robots-Tag: noindex.
       workersDev: true,
-      // INVOCATION LOGS ARE OFF, and that is a PRIVACY setting rather than a cost one: an invocation log carries
-      // `request.headers.cookie` and `cf-connecting-ip` (measured: full reader IPs and session cookies were persisted for 7
-      // days), and nothing masks one header, so dropping the record is the only way. `enabled` stays true: our own console
-      // output and thrown errors are not invocation logs and keep flowing. Visit counts are Cloudflare Web Analytics.
-      // TRACES ARE OFF, AND THE `false` IS A RULING (Dustin, 2026-09-08: export logs to Sentry, never traces): a fetch span
-      // carries `url.path`, and this site puts a 43-character capability in a path at /preview/<token>. redact_query_string
-      // would not help, the token is in the path. Stated even though false is the default (capsid/conventions.md: an
-      // upstream default is not a decision), so turning it on is a diff somebody has to argue for.
+      // Logs and traces as on the other sites (Dustin, 2026-12-12): every log kept, invocation logs on, traces sampled at
+      // 10%. They stay in Cloudflare (Workers Logs and traces, 7-day retention) and are not exported to Sentry, which gets
+      // errors only. An invocation log carries the request's headers, cookies and IP address and a trace carries the full
+      // URL, a /preview/<token> path included; /privacy says so.
       observability: {
         enabled: true,
-        headSamplingRate: 1,
-        logs: { enabled: true, headSamplingRate: 1, invocationLogs: false },
-        traces: { enabled: false },
+        logs: { enabled: true, headSamplingRate: 1, invocationLogs: true },
+        traces: { enabled: true, headSamplingRate: 0.1 },
       },
       // Workers Cache in front of the Worker, added for the Images binding (its responses are not cached by Cloudflare and
       // every uncached call is a full decode and re-encode). It is a top-level switch, so it governs every response: a 200
