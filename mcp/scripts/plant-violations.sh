@@ -134,7 +134,7 @@ expect_fail "6. removal condition deleted from the shim"
 #    leave a modern-only server, which is the shim's whole justification.
 python3 -c "
 p='src/mcp-handler.ts'; s=open(p,encoding='utf-8').read()
-s=s.replace('  return routeMcpEra(request, env, ctx, {','  if (env) return createMcpHandler(buildServer(env, caller), { route: MCP_ROUTE, legacy: \"stateless\" })(request, env, ctx);\n  return routeMcpEra(request, env, ctx, {',1)
+s=s.replace('export const handleMcp = adminMcpHandler','const bypass = createMcpHandler(() => new McpServer(SERVER_INFO), { route: MCP_ROUTE, legacy: \"stateless\" });\n\nexport const handleMcp = adminMcpHandler',1)
 open(p,'w',encoding='utf-8',newline='').write(s)"
 expect_fail "7. a handler built around the era router, in legacy: stateless"
 
@@ -155,7 +155,7 @@ expect_fail "9. app gate re-implemented (publiclyVisible)"
 # 10. The shim gaining a second call site stops it being a seam.
 python3 -c "
 p='src/mcp-handler.ts'; s=open(p,encoding='utf-8').read()
-s=s.replace('  return routeMcpEra(request, env, ctx, {','  if (!env) await routeMcpEra(request, env, ctx, { factory: buildServer(env, caller), options: {}, createMcpHandler, isLegacyRequest });\n  return routeMcpEra(request, env, ctx, {',1)
+s=s.replace('export const handleMcp = adminMcpHandler','const second = adminMcpHandler<ToolEnv>({ serverInfo: SERVER_INFO, server: SERVER, instructions: INSTRUCTIONS, tools: TOOLS, sdk: { McpServer, createMcpHandler, isLegacyRequest } });\n\nexport const handleMcp = adminMcpHandler',1)
 open(p,'w',encoding='utf-8',newline='').write(s)"
 expect_fail "10. second call site for the era router"
 
@@ -207,7 +207,7 @@ expect_fail "16. second service binding added"
 # 17. A tool registered around invokeTool skips ownership, scope and the log.
 python3 -c "
 p='src/mcp-handler.ts'; s=open(p,encoding='utf-8').read()
-s=s.replace('    return server;','    server.registerTool(\'dei_raw\', {}, (args: Record<string, unknown>) => TOOLS[0]!.handler(env, args));\n    return server;',1)
+s=s.replace('export const handleMcp = adminMcpHandler','new McpServer(SERVER_INFO).registerTool(\'dei_raw\', {}, (args: Record<string, unknown>) => TOOLS[0]!.handler({}, args));\n\nexport const handleMcp = adminMcpHandler',1)
 open(p,'w',encoding='utf-8',newline='').write(s)"
 expect_fail "17. tool registered around invokeTool"
 

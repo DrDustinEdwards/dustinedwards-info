@@ -8,17 +8,13 @@
  * `initialize`). Delete it on the capture, never on a release note.
  */
 
-import {
-  mcpCacheHints,
-  registerTools,
-  routeMcpEra,
-  type McpServerInfo,
-} from "@dustinedwards/site-runtime/mcp-server";
+import { adminMcpHandler } from "@dustinedwards/site-runtime/admin-mcp-kit";
+import type { McpServerInfo } from "@dustinedwards/site-runtime/mcp-server";
 import { isLegacyRequest, McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 
 import { TOOLS, type ToolEnv } from "./tools";
-import { SCOPES, type Caller } from "./auth";
+import { SCOPES } from "./auth";
 
 export const MCP_ROUTE = "/mcp";
 
@@ -48,51 +44,16 @@ const INSTRUCTIONS =
   "'first-publish-requires-admin' is that policy working, not an error.";
 
 /**
- * The server factory. Called per request, which is what stateless means: no
- * instance outlives the call that made it and none carries conversational state.
+ * The handler: a stateless server per request (no instance outlives the call that made it), its tools registered by grant,
+ * and the era router in front. Everything isLegacyRequest calls false, malformed envelopes and header/body mismatches
+ * included, goes to the modern handler: the library documents that the modern path owns those error answers, so false
+ * traffic must never reach the legacy one.
  */
-function buildServer(env: ToolEnv, caller: Caller | undefined) {
-  return () => {
-    const server = new McpServer(SERVER_INFO, {
-      instructions: INSTRUCTIONS,
-      // Bounds the elements a tool input may hold (GHSA-46jr-4wx8-v453).
-      maxToolInputElements: 10_000,
-      // Private, because the list depends on the grant (below); it changes only on deploy otherwise.
-      cacheHints: mcpCacheHints({ ttlMs: 3_600_000 }),
-    });
-    /*
-     * site-runtime's registerTools: only the tools this caller's grant can call are listed (checklist T7, a read grant
-     * sees no write tool, and every tool's scope is fixed), each with the server's icon, the
-     * 403 step-up (scopeChallenge) and invokeTool around its handler, which checks the scope again for an agent key and
-     * writes the log before and after.
-     */
-    // The cast: registerTools types its callback's result as unknown, the SDK as a CallToolResult; invokeTool's is one.
-    registerTools(server as unknown as Parameters<typeof registerTools>[0], TOOLS, {
-      env,
-      server: SERVER,
-      caller,
-      icons: SERVER_INFO.icons,
-    });
-    return server;
-  };
-}
-
-/**
- * Routes one request to the era that can answer it. Everything isLegacyRequest
- * calls false, malformed envelopes and header/body mismatches included, goes to
- * the modern handler: the library documents that the modern path owns those
- * error answers, so false traffic must never reach the legacy one.
- */
-export async function handleMcp(
-  request: Request,
-  env: ToolEnv,
-  ctx: ExecutionContext,
-  caller: Caller | undefined,
-): Promise<Response> {
-  return routeMcpEra(request, env, ctx, {
-    factory: buildServer(env, caller),
-    options: { route: MCP_ROUTE },
-    createMcpHandler,
-    isLegacyRequest,
-  });
-}
+export const handleMcp = adminMcpHandler<ToolEnv>({
+  serverInfo: SERVER_INFO,
+  server: SERVER,
+  instructions: INSTRUCTIONS,
+  tools: TOOLS,
+  route: MCP_ROUTE,
+  sdk: { McpServer, createMcpHandler, isLegacyRequest },
+});
