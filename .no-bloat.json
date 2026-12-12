@@ -8,6 +8,7 @@
       "test",
       "oxfmt.config.ts",
       "oxlint.config.ts",
+      "cloudflare.config.ts",
       "react-router.config.ts",
       "vite.config.ts",
       "vitest.config.ts",
