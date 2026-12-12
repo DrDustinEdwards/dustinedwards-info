@@ -387,7 +387,7 @@ and confirm the next Capsid watcher pass repairs rather than reports.
 `/admin` is guarded by the Access application `dustinedwards-login` (team domain
 `dustinedwards.cloudflareaccess.com`). Access signs in the person; the Worker then verifies the signed
 token itself (`app/lib/access.server.ts`: signature against the team's published keys, `aud` equal to
-`ACCESS_AUD`, `iss` equal to the team domain, expiry). Both values are plain vars in `wrangler.jsonc`.
+`ACCESS_AUD`, `iss` equal to the team domain, expiry). Both values are plain vars in `cloudflare.config.ts`.
 
 **Who may administer the site is the `ADMIN_EMAIL` secret (the main admin) and the `CO_OWNER_EMAILS` secret (co-owners, comma-separated; full use, no say over admins)**, and the Access policy
 `dustinedwards-admin` (Zero Trust > Access > Applications > `dustinedwards-login` > Policies >
@@ -436,7 +436,7 @@ Set it up once, in the Cloudflare dashboard (Zero Trust):
 4. **Its machine policy** (only when an instrument or CI needs `/lab-bench`): name `dustinedwards-lab-service`,
    action Service Auth, Include: Service Token, the token for that machine.
 5. **The tag.** In the application's Overview, copy the Application Audience (AUD) tag into
-   `ACCESS_LAB_AUD` in `wrangler.jsonc.example` (the tag is public, like `ACCESS_AUD`) and merge, which deploys. Check: an unsigned `curl -sI https://dustinedwards.info/lab-bench`
+   `ACCESS_LAB_AUD` in `cloudflare.config.ts` (the tag is public, like `ACCESS_AUD`) and merge, which deploys. Check: an unsigned `curl -sI https://dustinedwards.info/lab-bench`
    answers 302 to `dustinedwards.cloudflareaccess.com`.
 6. **Nothing to keep in step.** Capsid's `/ops/access-sync` was removed on 2026-10-31 (never called), and none is needed:
    `/lab-bench/members` is the whole change, and takes effect on the person's next request. No Bypass policy goes on the
@@ -479,7 +479,7 @@ There is no email address. Support on this account is a dashboard ticket:
 
 Have these ready, because the first reply always asks for them:
 
-- The account id, in `wrangler.jsonc` (gitignored) or the dashboard URL.
+- The account id, in the dashboard URL.
 - The Worker name: `dustinedwards`. The D1 name: `dustinedwards`.
 - The D1 database id from `npx wrangler d1 info dustinedwards`.
 - A Ray ID from a failing request, in the response headers as `cf-ray`.

@@ -66,7 +66,7 @@ function fontCss(env: Env): Promise<string> {
 async function renderCvPdf(env: Env, CV: Awaited<ReturnType<typeof readCv>>): Promise<Uint8Array> {
   if (!env.BROWSER) {
     throw new Error(
-      "The BROWSER binding is not configured on this Worker, so the CV PDF cannot be rendered (wrangler.jsonc.example).",
+      "The BROWSER binding is not configured on this Worker, so the CV PDF cannot be rendered (cloudflare.config.ts).",
     );
   }
   const { renderBody } = await loadPipeline();

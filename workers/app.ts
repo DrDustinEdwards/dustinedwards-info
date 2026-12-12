@@ -142,7 +142,7 @@ const site = defineSite<Env>({
       secret: (env) => env.ADMIN_IDLE_SECRET,
     },
   ],
-  // The one cron (wrangler.jsonc.example), every minute: each job in siteJobs (app/lib/cron-run.server.ts) that is due at
+  // The one cron (cloudflare.config.ts), every minute: each job in siteJobs (app/lib/cron-run.server.ts) that is due at
   // this firing. runJobs records each in cron_runs for /health's cron check and throws after the pass when one failed, so
   // the next firing retries it. The operator API's run_job runs any of the same jobs now.
   cron: async (env, at, ctx) => {

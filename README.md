@@ -48,7 +48,7 @@ Node at the version in `.nvmrc`.
 ## Getting started
 
 ```bash
-npm install          # postinstall copies wrangler.jsonc.example into place
+npm install          # postinstall copies the local database stub, wrangler.jsonc.example, into place
 npm run dev
 ```
 
@@ -60,9 +60,13 @@ is cleaned up by the next one. A fresh worktree needs its local D1 first:
 `npx wrangler d1 migrations apply dustinedwards --local`, then
 `npm run sync:content -- --local`.
 
-`wrangler.jsonc` is **gitignored** and `wrangler.jsonc.example` is tracked. That
-is a portfolio-wide rule rather than this repo's choice: real resource ids stay
-out of git. The two files declare the same binding surface.
+The Worker's configuration is `cloudflare.config.ts` (cf 1 and the Vite plugin 2
+read only that). Real resource ids stay out of git, as everywhere in the
+portfolio: the D1 and KV ids come from `cloudflare.ids.json`, which is gitignored
+and which the deploy writes from what the live Worker is bound to. Without it the
+config uses placeholder ids, enough to build and typecheck. `wrangler.jsonc` is
+gitignored too: it is a copy of the tracked `wrangler.jsonc.example`, which only
+names the local database for `wrangler d1 migrations apply --local`.
 
 ## The content pipeline
 
@@ -169,7 +173,7 @@ main's tip through devkit's worker-deploy, which rolls the Worker back when
 `devkit-verify-deploy` refuses it, then runs `scripts/converge.mjs` (the
 uptime monitors, the D1 sync and the derived indexes) and deploys the admin MCP the
 same way, unless `AUTO_DEPLOY` is `off`. Never run `npm run deploy` by hand or
-bare `wrangler deploy`; `.claude/hooks/no-direct-deploy.sh` refuses both.
+`cf deploy` or `wrangler deploy` by hand; `.claude/hooks/no-direct-deploy.sh` refuses them.
 
 Migrations are separate and hand-written in `drizzle/`. Add a new numbered file;
 never edit an applied one. drizzle-kit is deliberately not a dependency. The

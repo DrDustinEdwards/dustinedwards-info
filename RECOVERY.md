@@ -21,7 +21,7 @@ is gated: re-measure rather than cite.
 You need: the repo, a Cloudflare account, and a GitHub account with access to this repo.
 
 ```sh
-npm ci               # postinstall copies wrangler.jsonc.example into place
+npm ci               # postinstall copies the local database stub into place
 npx wrangler login
 ```
 
@@ -33,15 +33,16 @@ true is that THIS runbook said `npm install`, which does re-resolve, so the one
 documented path a new engineer follows was the one path where a fresh malicious
 patch inside an existing `^` range would be picked up. CI already used `npm ci`.
 
-`npm ci` runs `devkit-bootstrap`, which copies
-`wrangler.jsonc.example` to `wrangler.jsonc` if and only if no config exists. It
-never overwrites. The copy carries **placeholder resource ids**, so it is enough
-to typecheck and deliberately not enough to deploy. You will replace two of those
-ids below.
+The Worker is configured by `cloudflare.config.ts`, which cf 1 and the Vite plugin 2
+read. With no `cloudflare.ids.json` it binds **placeholder resource ids**, enough to
+typecheck and build and deliberately not enough to deploy. `npm ci` also copies the
+tracked `wrangler.jsonc.example` to `wrangler.jsonc` if none exists: that file only
+names the local database for `wrangler d1 migrations apply --local`.
 
-**Real resource ids never go in git**. `wrangler.jsonc` is gitignored; the tracked
-`wrangler.jsonc.example` differs from it in exactly two values, and the example
-never carries a real id.
+**Real resource ids never go in git**. `cloudflare.ids.json` and `wrangler.jsonc` are
+gitignored. You will put the two real ids in `cloudflare.ids.json` below, as
+`{ "d1": "<database id>", "kv": "<namespace id>" }`; the deploy workflow writes the
+same file from the live Worker's bindings.
 
 ---
 
@@ -50,10 +51,10 @@ never carries a real id.
 The order matters. Each step below names what breaks if it is done early.
 
 1. **D1 database** and **KV namespace** and **R2 bucket**. Independent of each
-   other. Their ids go into `wrangler.jsonc`.
+   other. The D1 and KV ids go into `cloudflare.ids.json`.
 2. **AI Search instance.** Independent of the above, but its corpus cannot be
    populated until D1 has content, so create it here and fill it at step 8.
-3. **`wrangler types`.** Regenerates `worker-configuration.d.ts` from the config.
+3. **`cf workers types`.** Regenerates `.cloudflare/types/index.d.ts` from the config.
    _If skipped:_ the typecheck fails against bindings it does not know about, and
    the deploy would ship a build that was never type-checked.
 4. **D1 migrations.** _If run before step 1:_ there is no database to apply to.
@@ -79,9 +80,8 @@ Steps 1 to 3 are setup, 4 to 6 make the site serve, 7 to 9 make it correct.
 npx wrangler d1 create dustinedwards
 ```
 
-Put the returned `database_id` into `wrangler.jsonc` under `d1_databases[0]`. The
-binding is `DB`, `database_name` is `dustinedwards`, `migrations_dir` is
-`drizzle`.
+Put the returned `database_id` into `cloudflare.ids.json` as `d1`. The binding is
+`DB`, `database_name` is `dustinedwards`, and the migrations are in `drizzle`.
 
 ### Schema
 
@@ -117,8 +117,7 @@ two ever disagree.
 npx wrangler kv namespace create "dustinedwards-app-kv"
 ```
 
-Put the returned `id` into `wrangler.jsonc` under `kv_namespaces[0]`. Binding
-`APP_KV`. It holds the Ask answer cache, the health snapshot, draft preview
+Put the returned `id` into `cloudflare.ids.json` as `kv`. Binding `APP_KV`. It holds the Ask answer cache, the health snapshot, draft preview
 tokens and a few small counters. All are regenerated or reissued on use, so an
 empty namespace is a correct starting state.
 
@@ -263,8 +262,8 @@ The live rules resolve to the event list
 `PutObject,CompleteMultipartUpload,CopyObject,DeleteObject,LifecycleDeletion`.
 Confirm with `wrangler r2 bucket notification list <bucket>` rather than trusting
 the create output. Consumer settings (`max_batch_size` 10, `max_batch_timeout` 5,
-`max_retries` 3, DLQ) live in `wrangler.jsonc` and come from the example file, so
-they need no separate command.
+`max_retries` 3, DLQ) live in `cloudflare.config.ts`, so they need no separate
+command.
 
 The consumer is idempotent by construction: it re-derives the row from the object
 as it is now and never branches on what the message claimed, so replay and
@@ -283,7 +282,7 @@ npx wrangler queues create dustinedwards-webmention-verify
 npx wrangler queues create dustinedwards-webmention-verify-dlq
 ```
 
-Consumer settings live in `wrangler.jsonc`, from the example file. A dead letter
+Consumer settings live in `cloudflare.config.ts`. A dead letter
 is a row left `unverified`, visible in /admin/mentions; the sender re-sending the
 webmention resets the row and queues it again.
 
@@ -409,7 +408,7 @@ one (Carrel, OpenAlex, Capsid, Anthropic) or are the owner's own addresses.
 | `OPERATOR_TOKEN` | Bearer token for `POST /api/operator`                                                   | Generate one, minimum 32 characters. Compared in constant time after hashing, so neither contents nor length leak                                                                                                                       |
 | `SMOKE_TOKEN`    | Bearer token for the READ-ONLY smoke credential `check:browser` renders `/admin/*` with | `node scripts/mint-smoke-token.mjs`, piped straight into `wrangler secret put`. Absent, the admin cases of `check:browser` fail and say so. Revocable on its own: `wrangler secret delete SMOKE_TOKEN` ends it and touches nothing else |
 
-**No secret has ever lived in `wrangler.jsonc`.** Until `SMOKE_TOKEN` is set the
+**No secret has ever lived in the Worker config** (`cloudflare.config.ts`, once `wrangler.jsonc`). Until `SMOKE_TOKEN` is set the
 tools page reports it absent.
 
 **MINTING AND SETTING THE SMOKE TOKEN, in full.** It goes to three places and
@@ -446,7 +445,7 @@ it on a new account:
 2. A policy (`dustinedwards-admin`) with action Allow and Include: Emails, one per administrator, the
    same people as `ADMIN_EMAIL` and `CO_OWNER_EMAILS` (`npx wrangler secret put ADMIN_EMAIL`, `npx wrangler secret put CO_OWNER_EMAILS`, comma-separated).
 3. Copy the application's AUD tag and the team domain (`<team>.cloudflareaccess.com`) into the
-   `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` vars in `wrangler.jsonc` (and the example), then deploy.
+   `ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` vars in `cloudflare.config.ts`, then deploy.
 
 Neither value is a credential. If the application is lost, the site is still safe: with no valid Access
 token the admin refuses everyone, except the read-only smoke bearer. See docs/RUNBOOK.md 5b.
@@ -459,7 +458,7 @@ A merge to main deploys: once CI passes, `.github/workflows/deploy.yml` runs
 devkit's worker-deploy (D1 bookmark, pre-deploy guard, deploy, live gate,
 rollback), then its converge job (`scripts/converge.mjs`) and the admin MCP.
 `gh workflow run deploy.yml --ref main` runs it by hand. Never run `npm run
-deploy` or bare `wrangler deploy`: they skip the live gate and the converge job,
+deploy`, `cf deploy` or `wrangler deploy`: they skip the live gate and the converge job,
 and `.claude/hooks/no-direct-deploy.sh` refuses both in a session. On a rebuilt
 account where the workflow cannot pass yet (no CI run, no secrets), stop: how
 the first deploy goes is Dustin's decision.
@@ -641,7 +640,7 @@ post; the record's copy, which pre-fills future insertions, does not.
 regenerate on use, so this is a loss without consequence.
 
 **The Access application and its policy.** Account configuration, not in this repo.
-The team domain and AUD tag are in `wrangler.jsonc`, and the administrator emails are
+The team domain and AUD tag are in `cloudflare.config.ts`, and the administrator emails are
 the `ADMIN_EMAIL` and `CO_OWNER_EMAILS` secrets as well as the policy. Recreate it as in section 7.
 
 **Resource ids.** By design. The D1 `database_id` and KV namespace `id` are not in
