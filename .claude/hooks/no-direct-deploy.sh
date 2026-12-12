@@ -94,7 +94,7 @@ payload="$(cat 2>/dev/null || true)"
 # matched neither. A guard behind a filter that cannot see the input is not a
 # guard, and the replay is what said so: the two case cases were the two
 # mismatches the fold was supposed to fix.
-printf '%s' "$payload" | grep -qiE 'wrangler|deploy' || exit 0
+printf '%s' "$payload" | grep -qiE 'wrangler|deploy|\bcf\b' || exit 0
 
 block() {
   echo "$1" >&2
