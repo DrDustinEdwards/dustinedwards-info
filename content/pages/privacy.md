@@ -50,7 +50,7 @@ The lab workspace keeps a list of its members: email address, name, title, start
 
 **Cloudflare** runs everything: the Worker that serves these pages, the database, the file storage, the page-view analytics described above, and the model that answers Ask questions. The one script a page runs that this site did not write is Cloudflare’s analytics script, served from Cloudflare’s own address; no other company’s script runs on any page.
 
-Cloudflare also keeps a log of each request the Worker handles, for seven days, so the site’s owner can find what went wrong. A log entry holds the page address (a preview link’s code included), your IP address, the headers your browser sent and any cookies with them. One request in ten also gets a trace: the steps the server took to answer and how long each took, with the same page address. This covers every request, the reports and questions described above included. These logs stay with Cloudflare: the site sends them to no one else, Sentry included, and does not use them to count or follow readers.
+Like most hosts, Cloudflare keeps standard server logs, including your IP address and the page you asked for, for seven days so problems can be found and fixed.
 
 **The Germomics podcast host** is reached only if you play the episode on the home page: playing it loads the audio from the podcast’s host, by way of OP3, the download counter the show uses.
 
