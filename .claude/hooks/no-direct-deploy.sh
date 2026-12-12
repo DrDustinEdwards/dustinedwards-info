@@ -348,6 +348,16 @@ for m in re.finditer(SEGMENT, cmd):
             if s and not re.match(r"(?i)^select\b", s):
                 sys.exit(8)
 
+# THE SAME ACT UNDER THE OTHER CLI, 2026-12-12. The site deploys with `cf deploy` since the move to cf 1, so a
+# guard that read only the wrangler spelling would let the one real deploy command through. `cf` is matched only as
+# a whole word with nothing word-like or path-like before or after it, so `cf-tunnel` and `docs/cf/` are not it.
+CF_SEGMENT = r"(?i)(?<![\w./-])cf(?:\.(?:exe|cmd|bat|ps1))?(?![\w.-])((?:[^|;&\x22\x27]|\x22[^\x22]*\x22|\x27[^\x27]*\x27)*)"
+for m in re.finditer(CF_SEGMENT, cmd):
+    flags = [a for a in m.group(1).split() if a.startswith("-")]
+    args = [a.lower() for a in m.group(1).split() if not a.startswith("-")]
+    if args and args[0] == "deploy" and "--dry-run" not in flags and not outside_at(m.start()):
+        sys.exit(6)
+
 sys.exit(0)
 '
 rc=$?
@@ -357,7 +367,7 @@ rule16="The deploy is .github/workflows/deploy.yml: CI green for main tip, then 
 case "$rc" in
   0) exit 0 ;;
   5) block "Blocked: npm run deploy. It runs wrangler deploy from the working tree, which is a deploy nobody can reproduce. $rule16" ;;
-  6) block "Blocked: wrangler deploy. $rule16" ;;
+  6) block "Blocked: wrangler deploy or cf deploy. $rule16" ;;
   7) block "Blocked: wrangler versions upload. It puts a version on the account outside the deploy workflow. $rule16" ;;
   8) block "Blocked: wrangler d1 execute --remote carrying a statement that is not a SELECT. A session never changes the live database: schema goes through migrations, content through Carrel." ;;
   9) block "Blocked: wrangler d1 execute whose SQL this check cannot read (a --file, or no --command). An unverifiable statement is not a read. Pass the SQL inline as --command \"SELECT ...\" if it is a read." ;;

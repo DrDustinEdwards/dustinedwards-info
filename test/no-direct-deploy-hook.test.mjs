@@ -20,6 +20,11 @@ const cases = [
   ["WRANGLER.exe deploy", 2],
   ["npx wrangler versions upload", 2],
   ["npx wrangler deploy --dry-run", 0],
+  ["npx cf deploy --prebuilt --mode production", 2],
+  ["CF.exe deploy", 2],
+  ["cf deploy --dry-run", 0],
+  ["cf d1 migrations list dustinedwards", 0],
+  ["echo cf-deploy docs/cf/deploy.md", 0],
   ["cd ../elsewhere && npm run deploy", 0],
   // A cd after the deploy does not move the deploy.
   ["npm run deploy; cd /tmp", 2],
