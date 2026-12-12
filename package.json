@@ -30,7 +30,7 @@
     "sync:content": "node scripts/sync-content.mjs",
     "zenodo:metadata": "node scripts/zenodo-metadata.mjs",
     "bootstrap:config": "devkit-bootstrap",
-    "postinstall": "devkit-bootstrap && node scripts/build-identity.mjs && node scripts/build-references.mjs && node scripts/build-nav-data.mjs && node scripts/build-published-pages.mjs && node scripts/build-source-dates.mjs",
+    "postinstall": "devkit-bootstrap && node -e \"const f=require('node:fs');f.existsSync('wrangler.jsonc')||f.copyFileSync('wrangler.jsonc.example','wrangler.jsonc')\" && node scripts/build-identity.mjs && node scripts/build-references.mjs && node scripts/build-nav-data.mjs && node scripts/build-published-pages.mjs && node scripts/build-source-dates.mjs",
     "build:og": "node scripts/build-og.mjs",
     "build:icons": "node scripts/build-icons.mjs",
     "build:diagrams": "node scripts/build-diagrams.mjs",
