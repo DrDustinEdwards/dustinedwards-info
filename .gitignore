@@ -85,7 +85,6 @@
 # Generated from wrangler.jsonc by `wrangler types`, on every postinstall and
 # every typecheck. A derived file that regenerates whenever the config changes.
 worker-configuration.d.ts
-wrangler.jsonc
 # Written by scripts/build-preview.mjs on every preview build: the preview database for migrations.
 wrangler.preview-migrations.jsonc
 # cf's build output and generated types (`cf workers types`), and the live database and namespace ids

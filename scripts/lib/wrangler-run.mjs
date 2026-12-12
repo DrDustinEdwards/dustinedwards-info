@@ -6,8 +6,8 @@ import { loadWranglerView } from "./cloudflare-config.mjs";
 import { spawnSyncBounded } from "./retry.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-/** Where the Vite plugin and `cf d1 migrations apply --local` keep local state, so a local wrangler run reads the same. */
-const STATE_DIR = join(root, ".cloudflare", "state");
+/** Where the Vite plugin (vite.config.ts persistState) and `wrangler d1 migrations apply --local` keep local state: one place. */
+const STATE_DIR = join(root, ".wrangler", "state");
 const LOCAL_CONFIG = join(root, ".cloudflare", "wrangler.local.jsonc");
 
 // wrangler resolves a database or bucket NAME through a config, and cloudflare.config.ts is not one it reads. So every

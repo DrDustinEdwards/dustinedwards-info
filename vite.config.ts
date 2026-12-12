@@ -62,7 +62,7 @@ export default defineConfig({
     nativeBuiltins(),
     // PREVIEW_LOCAL=1 (`npm run preview:local`, a local `check:browser`) leaves out the bindings with no local emulation;
     // cloudflare.config.ts reads it.
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    cloudflare({ viteEnvironment: { name: "ssr" }, persistState: { path: ".wrangler/state" } }),
     reactRouter(),
     // /site.js and the islands it starts (app/enhance/*.ts), built beside the app and emitted into its client
     // assets; the server reads their URLs and sizes from `virtual:islands`.
