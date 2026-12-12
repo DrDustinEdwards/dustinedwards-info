@@ -94,7 +94,7 @@ payload="$(cat 2>/dev/null || true)"
 # matched neither. A guard behind a filter that cannot see the input is not a
 # guard, and the replay is what said so: the two case cases were the two
 # mismatches the fold was supposed to fix.
-printf '%s' "$payload" | grep -qiE 'wrangler|deploy' || exit 0
+printf '%s' "$payload" | grep -qiE 'wrangler|deploy|\bcf\b' || exit 0
 
 block() {
   echo "$1" >&2
@@ -348,6 +348,35 @@ for m in re.finditer(SEGMENT, cmd):
             if s and not re.match(r"(?i)^select\b", s):
                 sys.exit(8)
 
+# THE SAME ACT UNDER THE OTHER CLI, 2026-12-12. The site deploys with `cf deploy` since the move to cf 1, so a
+# guard that read only the wrangler spelling would let the one real deploy command through. `cf` is matched only as
+# a whole word with nothing word-like or path-like before or after it, so `cf-tunnel` and `docs/cf/` are not it.
+CF_SEGMENT = r"(?i)(?<![\w./-])cf(?:\.(?:exe|cmd|bat|ps1))?(?![\w.-])((?:[^|;&\x22\x27]|\x22[^\x22]*\x22|\x27[^\x27]*\x27)*)"
+for m in re.finditer(CF_SEGMENT, cmd):
+    flags = [a for a in m.group(1).split() if a.startswith("-")]
+    args = [a.lower() for a in m.group(1).split() if not a.startswith("-")]
+    # ANY word, not the first, so a global option with a value before it (`cf --env prod deploy`) cannot hide the verb.
+    if "deploy" in args and "--dry-run" not in flags and not outside_at(m.start()):
+        sys.exit(6)
+    # The live database through cf: `cf d1 query|raw` runs SQL against the account unless --local says otherwise, and
+    # `cf d1 delete|edit|create` change it directly. Same rule as `wrangler d1 execute --remote`: only a readable
+    # SELECT passes; --batch and --body carry SQL this check cannot read, so they are refused like a --file.
+    if len(args) > 1 and args[0] == "d1" and "--local" not in flags and "--dry-run" not in flags and not outside_at(m.start()):
+        if args[1] in ("delete", "edit", "create"):
+            sys.exit(8)
+        if args[1] in ("query", "raw"):
+            tail = m.group(1)
+            if re.search(r"--(?:batch|body)\b", tail):
+                sys.exit(9)
+            q = re.search(r"--sql[=\s]+(\"([^\"]*)\"|\x27([^\x27]*)\x27)", tail)
+            sql = (q.group(2) if q.group(2) is not None else q.group(3)) if q else None
+            if sql is None:
+                sys.exit(9)
+            for stmt in sql.split(";"):
+                st = stmt.strip().lstrip("(").strip()
+                if st and not re.match(r"(?i)^select\b", st):
+                    sys.exit(8)
+
 sys.exit(0)
 '
 rc=$?
@@ -357,10 +386,10 @@ rule16="The deploy is .github/workflows/deploy.yml: CI green for main tip, then 
 case "$rc" in
   0) exit 0 ;;
   5) block "Blocked: npm run deploy. It runs wrangler deploy from the working tree, which is a deploy nobody can reproduce. $rule16" ;;
-  6) block "Blocked: wrangler deploy. $rule16" ;;
+  6) block "Blocked: wrangler deploy or cf deploy. $rule16" ;;
   7) block "Blocked: wrangler versions upload. It puts a version on the account outside the deploy workflow. $rule16" ;;
-  8) block "Blocked: wrangler d1 execute --remote carrying a statement that is not a SELECT. A session never changes the live database: schema goes through migrations, content through Carrel." ;;
-  9) block "Blocked: wrangler d1 execute whose SQL this check cannot read (a --file, or no --command). An unverifiable statement is not a read. Pass the SQL inline as --command \"SELECT ...\" if it is a read." ;;
+  8) block "Blocked: wrangler d1 execute --remote, cf d1 query or raw, or cf d1 delete, edit or create, carrying a statement that is not a SELECT. A session never changes the live database: schema goes through migrations, content through Carrel." ;;
+  9) block "Blocked: wrangler d1 execute or cf d1 query whose SQL this check cannot read (a --file, or no --command). An unverifiable statement is not a read. Pass the SQL inline as --command \"SELECT ...\" if it is a read." ;;
   4) block "no-direct-deploy hook: the payload on stdin was not valid JSON, so the deploy check could not run. Failing closed: BLOCKED (checker exit 4)." ;;
   *) block "no-direct-deploy hook: the deploy check exited with unexpected code $rc. Failing closed rather than passing silently, so this command is BLOCKED. Interpreter used: $PY." ;;
 esac
