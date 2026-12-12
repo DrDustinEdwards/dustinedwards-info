@@ -26,10 +26,11 @@
 	// nodejs_als: AsyncLocalStorage, which the Sentry SDK keeps each invocation's reports apart with (site-runtime ./sentry).
 	// global_fetch_strictly_public: a Worker on a Custom Domain that fetches its own hostname gets a 522 (Cloudflare error 522 docs); with it the site API webmention hook reads the live page through the public front door.
 	"compatibility_flags": ["enable_request_signal", "nodejs_als", "global_fetch_strictly_public"],
-	// Run the gateway next to D1 (primary in ENAM). A page or API call waits on D1 round trips, each a few ms
-	// from there instead of tens of ms or more from the visitor's colo. Static assets and stored pages are still served
+	// Run the gateway next to D1. The primary is in Chicago (Workers traces, D1 `served_by_colo` ORD, 2026-12-12), so
+	// the hint is Azure's Chicago region: with aws:us-east-1 (Virginia) each gateway D1 trip took a median 42 ms, as
+	// txasm's did before its move to the same region (48 -> 17 ms). Static assets and stored pages are still served
 	// from the visitor's colo; the Renderer and the cron read the nearest copy instead (site-runtime ./d1-session).
-	"placement": { "region": "aws:us-east-1" },
+	"placement": { "region": "azure:northcentralus" },
 	"keep_vars": true,
 	// THE REAL DOMAIN, as Custom Domains and not route patterns: the zone has no A or CNAME for
 	// either name, because a Custom Domain creates its own proxied record. THIS LIST IS THE SOURCE OF
