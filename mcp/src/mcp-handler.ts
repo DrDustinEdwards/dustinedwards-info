@@ -25,7 +25,7 @@ export const MCP_ROUTE = "/mcp";
 export const SERVER_INFO = {
   name: "dustinedwards-mcp",
   title: "Dustin Edwards Admin",
-  version: "0.4.0",
+  version: "1.0.0",
   websiteUrl: "https://dustinedwards.info",
   icons: [{ src: "https://dustinedwards.info/icon.svg", mimeType: "image/svg+xml" }],
 };
