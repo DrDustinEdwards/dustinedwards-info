@@ -185,16 +185,17 @@ for (const name of EXPECTED_TOOLS) {
   // site-runtime's invokeTool is the door: it refuses first, logs started (or refuses), runs
   // `run`, logs finished, and is tested there. What is provable here is that every handler is
   // reached only as its `run`, with this server's scopes.
-  // site-runtime's registerTools registers each tool the grant can call with invokeTool around its handler (tested
-  // there). Provable here: it is the one registration, given TOOLS and this server, and nothing calls a handler or
-  // registers a tool around it.
+  // site-runtime's adminMcpHandler (./admin-mcp-kit) registers each tool the grant can call through registerTools, with
+  // invokeTool around its handler (tested there). Provable here: it is the one registration, given TOOLS and this
+  // server, and nothing calls a handler or registers a tool around it.
   check(
-    "every tool is registered through site-runtime's registerTools, which wraps each in invokeTool",
-    /import \{[^}]*\bregisterTools\b[^}]*\} from "@dustinedwards\/site-runtime\/mcp-server"/.test(
+    "every tool is registered through site-runtime's adminMcpHandler, which wraps each in invokeTool",
+    /import \{[^}]*\badminMcpHandler\b[^}]*\} from "@dustinedwards\/site-runtime\/admin-mcp-kit"/.test(
       withoutComments(handlerText),
     ) &&
-      /registerTools\([^,]+, TOOLS, \{\s*env,\s*server: SERVER,\s*caller,/.test(handlerCode) &&
-      !/\.handler\(|\.registerTool\(/.test(handlerCode) &&
+      /adminMcpHandler<[^>]+>\(\{[^}]*\btools: TOOLS,/s.test(handlerCode) &&
+      /\bserver: SERVER,/.test(handlerCode) &&
+      !/\.handler\(|\.registerTool\(|registerTools\(/.test(handlerCode) &&
       !/function invokeTool|appendAudit/.test(codeOnly(toolsText)),
     "Rule 12: ownership, scope and the log are in invokeTool; a direct handler call skips them.",
   );
@@ -322,13 +323,15 @@ for (const f of files) {
     /REMOVAL CONDITION/.test(handlerText) && /probe-report/.test(handlerText),
     "A shim without a stated removal condition becomes permanent by default.",
   );
-  // Count the calls themselves, not the files: two calls in one file is two seams.
+  // Count the calls themselves, not the files: two calls in one file is two seams. adminMcpHandler puts the SDK's
+  // isLegacyRequest behind site-runtime's routeMcpEra, so no file here may call routeMcpEra itself.
   const eraCalls = files.flatMap((f) =>
-    [...codeOnly(f.text).matchAll(/routeMcpEra\s*\(/g)].map(() => f.name),
+    [...codeOnly(f.text).matchAll(/adminMcpHandler\s*(?:<[^>]*>)?\s*\(/g)].map(() => f.name),
   );
   check(
     "The era router has exactly one call site, in mcp-handler.ts",
-    JSON.stringify(eraCalls) === JSON.stringify(["mcp-handler.ts"]),
+    JSON.stringify(eraCalls) === JSON.stringify(["mcp-handler.ts"]) &&
+      files.every((f) => !/routeMcpEra\s*\(/.test(codeOnly(f.text))),
     `Call sites: ${eraCalls.join(", ") || "(none)"}. More than one and it is no longer a seam.`,
   );
   // STRING option values: comments stripped, literals kept, so header prose cannot satisfy it.

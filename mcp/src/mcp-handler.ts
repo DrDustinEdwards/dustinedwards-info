@@ -14,7 +14,7 @@ import { isLegacyRequest, McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 
 import { TOOLS, type ToolEnv } from "./tools";
-import { SCOPES, type Caller } from "./auth";
+import { SCOPES } from "./auth";
 
 export const MCP_ROUTE = "/mcp";
 
