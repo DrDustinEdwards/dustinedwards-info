@@ -96,15 +96,14 @@ jobs:
       # site-runtime withAdminIdle's key, minted once by the deploy and never shown (devkit "generated-secrets").
       generated-secrets: ADMIN_IDLE_SECRET
       d1-database: dustinedwards
-      # Gradual rollout (devkit D4): the new version takes 10% of traffic for 10 minutes before the live gate judges it and it
-      # takes all traffic; a refused one goes back to the version it shared traffic with. The AskBudget migration (v1) is
-      # applied, and `exports` holds only worker entrypoints, so no Durable Object change needs a plain deploy; a deploy that
-      # adds one sets gradual-percent to 0 for that deploy.
-      gradual-percent: 10
-      gradual-minutes: 10
+      # Deployed with cf 1 (`cf deploy --prebuilt`) from cloudflare.config.ts, which devkit runs from this project's own install.
+      cf: true
+      # Cloudflare does not gradually roll out a Worker that declares Durable Objects in `exports`, which this one does
+      # (AskBudget, CronLock, CronTicker), so the new version takes all traffic at once and the live gate judges it
+      # there; a refused one is rolled back to the version it replaced.
+      gradual-percent: 0
       health-url: https://dustinedwards.info/health
-      keep-assets: build/client
-      sha-var: DEPLOY_SHA
+      keep-assets: .cloudflare/output/v1/workers/default/assets
       verify-command: node "$DEVKIT_DIR/bin/verify-deploy.mjs" https://dustinedwards.info --page / --page /colophon --health /health
       # The config's redacted values, any new queue, the additive migrations, then the build from D1's content (a path
       # D1 has never held is seeded from the repository first). D1's mermaid is drawn here, so its pictures ship with
@@ -113,8 +112,8 @@ jobs:
       # the sudo this job lacks.
       pre-deploy: >-
         node scripts/apply-config-ids.mjs
-        && node scripts/ensure-queues.mjs wrangler.jsonc
-        && npx devkit-migrations drizzle --apply dustinedwards
+        && node scripts/ensure-queues.mjs
+        && npx devkit-migrations drizzle --apply dustinedwards --cf
         && node scripts/seed-sources.mjs --remote
         && node scripts/pull-sources.mjs --remote
         && npm run build:stack
@@ -122,6 +121,7 @@ jobs:
         && env -i PATH="$PATH" HOME="$HOME" MERMAID_PUPPETEER_CONFIG='{"executablePath":"/opt/google/chrome/chrome"}' npm run build:diagrams
         && npm run build:content
         && npm run build
+        && node scripts/check-built-config.mjs
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -145,7 +145,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci
-      - name: Put the redacted values into the wrangler configs
+      - name: Put the redacted values into cloudflare.ids.json
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
