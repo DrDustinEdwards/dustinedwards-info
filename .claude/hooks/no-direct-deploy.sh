@@ -358,6 +358,24 @@ for m in re.finditer(CF_SEGMENT, cmd):
     # ANY word, not the first, so a global option with a value before it (`cf --env prod deploy`) cannot hide the verb.
     if "deploy" in args and "--dry-run" not in flags and not outside_at(m.start()):
         sys.exit(6)
+    # The live database through cf: `cf d1 query|raw` runs SQL against the account unless --local says otherwise, and
+    # `cf d1 delete|edit|create` change it directly. Same rule as `wrangler d1 execute --remote`: only a readable
+    # SELECT passes; --batch and --body carry SQL this check cannot read, so they are refused like a --file.
+    if len(args) > 1 and args[0] == "d1" and "--local" not in flags and "--dry-run" not in flags and not outside_at(m.start()):
+        if args[1] in ("delete", "edit", "create"):
+            sys.exit(8)
+        if args[1] in ("query", "raw"):
+            tail = m.group(1)
+            if re.search(r"--(?:batch|body)\b", tail):
+                sys.exit(9)
+            q = re.search(r"--sql[=\s]+(\"([^\"]*)\"|\x27([^\x27]*)\x27)", tail)
+            sql = (q.group(2) if q.group(2) is not None else q.group(3)) if q else None
+            if sql is None:
+                sys.exit(9)
+            for stmt in sql.split(";"):
+                st = stmt.strip().lstrip("(").strip()
+                if st and not re.match(r"(?i)^select\b", st):
+                    sys.exit(8)
 
 sys.exit(0)
 '
@@ -370,8 +388,8 @@ case "$rc" in
   5) block "Blocked: npm run deploy. It runs wrangler deploy from the working tree, which is a deploy nobody can reproduce. $rule16" ;;
   6) block "Blocked: wrangler deploy or cf deploy. $rule16" ;;
   7) block "Blocked: wrangler versions upload. It puts a version on the account outside the deploy workflow. $rule16" ;;
-  8) block "Blocked: wrangler d1 execute --remote carrying a statement that is not a SELECT. A session never changes the live database: schema goes through migrations, content through Carrel." ;;
-  9) block "Blocked: wrangler d1 execute whose SQL this check cannot read (a --file, or no --command). An unverifiable statement is not a read. Pass the SQL inline as --command \"SELECT ...\" if it is a read." ;;
+  8) block "Blocked: wrangler d1 execute --remote, cf d1 query or raw, or cf d1 delete, edit or create, carrying a statement that is not a SELECT. A session never changes the live database: schema goes through migrations, content through Carrel." ;;
+  9) block "Blocked: wrangler d1 execute or cf d1 query whose SQL this check cannot read (a --file, or no --command). An unverifiable statement is not a read. Pass the SQL inline as --command \"SELECT ...\" if it is a read." ;;
   4) block "no-direct-deploy hook: the payload on stdin was not valid JSON, so the deploy check could not run. Failing closed: BLOCKED (checker exit 4)." ;;
   *) block "no-direct-deploy hook: the deploy check exited with unexpected code $rc. Failing closed rather than passing silently, so this command is BLOCKED. Interpreter used: $PY." ;;
 esac
