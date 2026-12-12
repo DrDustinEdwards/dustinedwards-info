@@ -16,6 +16,9 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 import { existsSync, readFileSync } from "node:fs";
 
+// Destructured because devkit-shared's C13 reads `.aiSearch(` as a model call needing a timeout; here it declares a binding.
+const { aiSearch } = bindings;
+
 const ZERO_D1 = "00000000-0000-4000-8000-000000000000";
 const ZERO_KV = "00000000000000000000000000000000";
 
@@ -117,7 +120,7 @@ export default defineConfig(({ isPreview }) => {
     BROWSER: bindings.browser(),
     // The Ask box's index (instance dustinedwards-ask, its data source this site's D1). It must exist when the
     // Worker is deployed; it has no local emulation.
-    AI_SEARCH: bindings.aiSearch({ name: "dustinedwards-ask" }),
+    AI_SEARCH: aiSearch({ name: "dustinedwards-ask" }),
     // Webmention verification's producer side (the consumer is the trigger above).
     WEBMENTION_VERIFY: bindings.queue({ name: "dustinedwards-webmention-verify" }),
   };

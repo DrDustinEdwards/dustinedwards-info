@@ -89,4 +89,4 @@ jobs:
 
       - name: Route weight
         if: steps.changed.outputs.build == 'true'
-        run: npm run build && npx devkit-route-weight
+        run: npm run build && npx devkit-route-weight --client .cloudflare/output/v1/workers/default/assets
