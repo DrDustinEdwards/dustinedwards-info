@@ -1,8 +1,8 @@
 // `npm run preview:local`: build, then serve the build on http://localhost:4173 until Ctrl+C.
 //
-// It never touches wrangler.jsonc. PREVIEW_LOCAL=1 is set in the build's and the server's
-// environment only, and vite.config.ts leaves AI_SEARCH and IMAGES out of that build, the two
-// bindings that would otherwise need a Cloudflare token for a remote proxy session.
+// PREVIEW_LOCAL=1 is set in the build's and the server's environment only, and cloudflare.config.ts leaves
+// AI_SEARCH, IMAGES and BROWSER out of that build, the bindings that would otherwise need a Cloudflare token
+// for a remote proxy session.
 //
 // Every child is recorded in .gate-pids/preview-local.jsonl as it starts. A normal exit, Ctrl+C or
 // an uncaught error kills the tree and clears the record; a crash that runs no handler at all
@@ -64,7 +64,7 @@ process.on("uncaughtException", (error) => {
 });
 process.on("exit", cleanup);
 
-console.log("preview:local: building with PREVIEW_LOCAL=1 (no AI_SEARCH, no IMAGES) ...");
+console.log("preview:local: building with PREVIEW_LOCAL=1 (no AI_SEARCH, IMAGES or BROWSER) ...");
 const built = spawnSync("npm", ["run", "build"], { cwd: root, env, shell: true, stdio: "inherit" });
 if (built.status !== 0) {
   console.error(`preview:local: the build failed (exit ${built.status ?? "on a signal"}).`);

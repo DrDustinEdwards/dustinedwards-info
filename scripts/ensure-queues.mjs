@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 /**
- * Create every Queue the site's wrangler config names that does not exist on the account yet: `wrangler deploy`
- * refuses a producer or consumer whose queue is missing, so the deploy workflow runs this first. It only ever
- * CREATES: a queue the config stops naming stays until removed by hand. Names come from producers, consumers
- * and each consumer's dead_letter_queue, at the top level and in every env block.
- * Env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. Argument: the config path (default wrangler.jsonc).
+ * Create every Queue cloudflare.config.ts names that does not exist on the account yet: a deploy refuses a producer or
+ * consumer whose queue is missing, so the deploy workflow runs this first. It only ever CREATES: a queue the config stops
+ * naming stays until removed by hand. Names come from producers, consumers and each consumer's dead-letter queue.
+ * Env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
  */
-import { readFileSync } from "node:fs";
+import { isMain } from "@dustinedwards/devkit/node";
 
-import { isMain, parseJsonc } from "@dustinedwards/devkit/node";
+import { loadWranglerView } from "./lib/cloudflare-config.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";
 
@@ -57,7 +56,7 @@ async function main() {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID;
   if (!token || !account)
     throw new Error("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required.");
-  const wanted = queueNames(parseJsonc(readFileSync(process.argv[2] ?? "wrangler.jsonc", "utf8")));
+  const wanted = queueNames(await loadWranglerView());
 
   const existing = new Set();
   for (let page = 1; ; page++) {

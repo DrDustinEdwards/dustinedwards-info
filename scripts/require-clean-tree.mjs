@@ -32,7 +32,7 @@ if (dirty.length > 0) {
     "`npm run deploy` runs `react-router build`, which reads the WORKING TREE, not " +
       "HEAD. Deploying now ships code that exists on no commit and that nobody can " +
       "reproduce. Commit or stash first.\n\n" +
-      "  If you genuinely mean to deploy an uncommitted tree, run `npx wrangler deploy`\n" +
+      "  If you genuinely mean to deploy an uncommitted tree, run `cf deploy --prebuilt`\n" +
       "  directly. There is no flag for it here on purpose.",
   );
 }

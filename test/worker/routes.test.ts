@@ -10,6 +10,7 @@ import { healthAnswer } from "~/lib/health/response.server";
 import { HEALTH_CHECK_NAMES, runHealthChecks } from "~/lib/health/checks.server";
 import { ORIGIN_REFUSAL } from "@dustinedwards/site-runtime/origin";
 import { action as themeAction } from "~/routes/theme";
+import { askBudgetOf } from "~/lib/bindings.server";
 import { loader as healthLoader } from "~/routes/health";
 
 import { freezeAtWindowStart, routeContext } from "./route-helpers";
@@ -177,7 +178,7 @@ describe("/health", () => {
        window, and a boundary between the spend and the loader call would hand the loader a fresh allowance. */
     freezeAtWindowStart();
     const ip = "203.0.113.99";
-    const limiter = env.ASK_BUDGET.get(env.ASK_BUDGET.idFromName(`health:${ip}`));
+    const limiter = askBudgetOf(env as Env).get(askBudgetOf(env as Env).idFromName(`health:${ip}`));
     let lastOk = true;
     for (let i = 0; i < 20; i += 1)
       lastOk = (await limiter.hit([{ limit: 20, windowSeconds: 60 }])).ok;

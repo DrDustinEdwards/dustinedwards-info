@@ -1,24 +1,16 @@
 /**
  * Nothing that talks to a bucket may name one in a string literal: a stale literal aims a DELETE
- * at whatever still answers to it. Reads the real file; the example carries placeholder ids.
+ * at whatever still answers to it. Reads cloudflare.config.ts, whose names are real: only its D1 and KV ids are
+ * placeholders until a deploy writes them.
  */
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { loadWranglerView } from "./cloudflare-config.mjs";
 
-import { parseJsonc } from "@dustinedwards/devkit/node";
+const config = await loadWranglerView();
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const CONFIG = join(root, "wrangler.jsonc");
-
-/**
- * Through the one JSONC reader, not a second regex stripper that could disagree with it.
- *
- * @returns {any}
- */
+/** The config in wrangler.jsonc's shape. */
 function readWranglerConfig() {
-  return parseJsonc(readFileSync(CONFIG, "utf8"));
+  return config;
 }
 
 /**
@@ -32,7 +24,7 @@ function bucketNames() {
     if (bucket.binding && bucket.bucket_name) out[bucket.binding] = bucket.bucket_name;
   }
   if (Object.keys(out).length === 0) {
-    throw new Error(`no r2_buckets found in ${CONFIG}, which cannot be right`);
+    throw new Error(`no r2_buckets found in cloudflare.config.ts, which cannot be right`);
   }
   return out;
 }
@@ -50,7 +42,7 @@ export function databaseFor(binding) {
   const name = names[binding];
   if (!name) {
     throw new Error(
-      `wrangler.jsonc declares no D1 binding "${binding}". Found: ${Object.keys(names).join(", ") || "none"}`,
+      `cloudflare.config.ts declares no D1 binding "${binding}". Found: ${Object.keys(names).join(", ") || "none"}`,
     );
   }
   return name;
@@ -66,7 +58,7 @@ export function bucketFor(binding) {
   const name = names[binding];
   if (!name) {
     throw new Error(
-      `wrangler.jsonc declares no R2 binding "${binding}". Found: ${Object.keys(names).join(", ")}`,
+      `cloudflare.config.ts declares no R2 binding "${binding}". Found: ${Object.keys(names).join(", ")}`,
     );
   }
   return name;

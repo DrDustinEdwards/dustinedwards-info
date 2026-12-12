@@ -11,7 +11,7 @@
     // the node one: a case that drifts from a loader's signature has to be a
     // typecheck failure, not a runtime surprise inside workerd.
     "test/worker/**/*",
-    "worker-configuration.d.ts",
+    ".cloudflare/types",
     // The static asset manifest, imported by the media rebuild. A Worker cannot
     // list its own static assets (the assets binding has only `fetch()`), so the
     // list has to be handed to it at build time.

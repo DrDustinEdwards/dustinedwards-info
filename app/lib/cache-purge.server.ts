@@ -8,6 +8,7 @@ import { PUBLICATIONS_CACHE_TAG } from "~/lib/publications/paths.mjs";
 import { PROCEDURES_CACHE_TAG } from "~/kb/procedures/route";
 import { REGISTRY_CACHE_TAG } from "~/kb/registry/route";
 import { cacheTags } from "~/lib/seo";
+import { rendererOf } from "~/lib/bindings.server";
 
 // A purge never throws and never blocks a write: a failed invalidation is a stale page and a log
 // line, not a 500 after a publish that already succeeded. Cloudflare rations purge requests (Workers Caching is always
@@ -41,7 +42,7 @@ export function combinePurges(...outcomes: PurgeOutcome[]): PurgeOutcome {
 async function purge(tags: string[], why: string): Promise<PurgeOutcome> {
   const asked = (async () => {
     try {
-      return await exports.Renderer.purgePages(why, tags);
+      return await rendererOf(exports).purgePages(why, tags);
     } catch (error) {
       // The loopback itself failed, so the Renderer recorded nothing: a failed purge, logged here.
       console.error(

@@ -316,8 +316,8 @@ checkOpacity();
 
 const buildPresent = existsSync(assetDir);
 
-// Floors: counts from running the gate with build/ present and absent, a little under each. Only CI
-// reaches the absent branch; measure it by moving build/ aside, never by reasoning.
+// Floors: counts from running the gate with the build present and absent, a little under each. Only CI
+// reaches the absent branch; measure it by moving .cloudflare/output aside, never by reasoning.
 const MINIMUM_CHECKS = buildPresent ? 594 : 478;
 const floorBreach = assertFloor(
   "check:contrast",
@@ -325,7 +325,7 @@ const floorBreach = assertFloor(
   tally.checks,
   MINIMUM_CHECKS,
   `Build ${buildPresent ? "present" : "absent"}. RE-MEASURED 2026-08-28 by RUNNING ` +
-    `the gate in BOTH branches, taken by moving build/ aside rather than by reasoning ` +
+    `the gate in BOTH branches, taken by moving .cloudflare/output aside rather than by reasoning ` +
     `about which assertions skip.` +
     `\n        THE ABSENT-BUILD FLOOR WAS THE STALE ONE, and it was stale because ` +
     `it was DERIVED rather than run: each change added its new assertions to the ` +

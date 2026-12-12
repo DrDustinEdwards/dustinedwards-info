@@ -10,6 +10,7 @@ import {
   type Actor,
 } from "~/lib/editor/publish.server";
 import { isSlug } from "@drdustinedwards/site-helpers/slug";
+import { cronLockOf } from "~/lib/bindings.server";
 import { SLUG_MAX_LENGTH } from "~/lib/content/slug.mjs";
 import { readFile } from "~/lib/source/store.server";
 
@@ -125,7 +126,7 @@ export async function runTool(
         return {
           ok: true,
           data: await runJobTool(env.DB, () => siteJobs(env, ctx, new Date()), {
-            lock: env.CRON_LOCK,
+            lock: cronLockOf(env),
           }).run(args),
         };
 

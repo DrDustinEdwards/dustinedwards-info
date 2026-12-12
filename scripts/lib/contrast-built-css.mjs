@@ -49,7 +49,16 @@ function compareBuiltCss(built) {
  * Confirms the values survived the Vite build, so "shipped" is measured rather than assumed.
  * Absent a build this is skipped and said so, never silently passed.
  */
-export const assetDir = join(root, "build", "client", "assets");
+export const assetDir = join(
+  root,
+  ".cloudflare",
+  "output",
+  "v1",
+  "workers",
+  "default",
+  "assets",
+  "assets",
+);
 /** @returns {string} what the pass found, for the summary line */
 export function checkBuiltCss() {
   let builtNote = "no build present, skipped";
@@ -61,8 +70,8 @@ export function checkBuiltCss() {
     /* Stale fails, absent does not: editing a source is what makes the build stale. An asset
        directory with no CSS at all is its own failure, said as itself rather than as "stale". */
     if (sheets.length === 0) {
-      builtNote = "build/client/assets holds no CSS";
-      fail("build/client/assets exists but carries no CSS. Run npm run build.");
+      builtNote = ".cloudflare/output assets hold no CSS";
+      fail("the built assets directory exists but carries no CSS. Run npm run build.");
     } else if (newest < cssMtime) {
       builtNote = "build is OLDER than a source stylesheet";
       fail(
@@ -74,7 +83,7 @@ export function checkBuiltCss() {
     }
     const built = sheets.map((f) => readFileSync(join(assetDir, f), "utf8")).join("\n");
     if (sheets.length > 0 && !built.trim()) {
-      fail("build/client/assets carries only empty CSS files. Run npm run build.");
+      fail("the built assets directory carries only empty CSS files. Run npm run build.");
     } else if (sheets.length > 0) {
       const { missing, total } = compareBuiltCss(built);
       builtNote = `${sheets.length} stylesheet(s), ${total - missing} of ${total} light+dark values found`;

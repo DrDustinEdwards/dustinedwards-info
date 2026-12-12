@@ -27,7 +27,7 @@ export async function run({ page }) {
   };
   collectErrors(page);
 
-  /* Stems from app/enhance/, since build/client may be another build's. */
+  /* Stems from app/enhance/, since the built assets may be another build's. */
   const enhanceStems = new Set(
     readdirSync(join(root, "app", "enhance"))
       .filter((f) => f.endsWith(".ts"))

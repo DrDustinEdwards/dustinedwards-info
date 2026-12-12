@@ -4,6 +4,7 @@
 import { limitHit } from "~/lib/rate-limit.mjs";
 import { answerKey } from "@dustinedwards/site-runtime/ai-ask";
 import { pacedAllowance, secondsPerPacedUnit } from "@dustinedwards/site-runtime/ai-caps";
+import { askBudgetOf } from "~/lib/bindings.server";
 
 /** Per IP per minute: more than a reading human asks, far less than a loop wants. */
 const ASK_RATE_LIMIT = 5;
@@ -52,8 +53,14 @@ export async function checkAskRate(env: Env, ip: string): Promise<GuardVerdict> 
  * Only on a cache miss. Reserve-then-generate, so two concurrent requests cannot both pass on one read;
  * never refunded on failure, since under-counting would make the ceiling a suggestion.
  */
+/** The one counter for the whole site's daily answer budget. */
+const singleton = (env: Env) => {
+  const ask = askBudgetOf(env);
+  return ask.get(ask.idFromName("global"));
+};
+
 export async function reserveAskBudget(env: Env): Promise<GuardVerdict> {
-  const budget = env.ASK_BUDGET.get(env.ASK_BUDGET.idFromName("global"));
+  const budget = singleton(env);
 
   // Paced, so exhausting the ceiling denies Ask for minutes rather than until UTC midnight.
   const ceiling = pacedAllowance(DAILY_ANSWER_BUDGET, ASK_BURST_ALLOWANCE, new Date());
@@ -68,13 +75,13 @@ export async function reserveAskBudget(env: Env): Promise<GuardVerdict> {
 export async function readAskBudget(
   env: Env,
 ): Promise<{ day: string; count: number; limit: number }> {
-  const budget = env.ASK_BUDGET.get(env.ASK_BUDGET.idFromName("global"));
+  const budget = singleton(env);
   const { day, count } = await budget.peekBudget();
   return { day, count, limit: DAILY_ANSWER_BUDGET };
 }
 
 export async function resetAskBudget(env: Env): Promise<void> {
-  const budget = env.ASK_BUDGET.get(env.ASK_BUDGET.idFromName("global"));
+  const budget = singleton(env);
   await budget.reset();
 }
 
