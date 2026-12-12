@@ -88,6 +88,10 @@ worker-configuration.d.ts
 wrangler.jsonc
 # Written by scripts/build-preview.mjs on every preview build: the preview database for migrations.
 wrangler.preview-migrations.jsonc
+# cf's build output and generated types (`cf workers types`), and the live database and namespace ids
+# scripts/apply-config-ids.mjs writes for cloudflare.config.ts. Derived or redacted, never committed.
+.cloudflare/
+cloudflare.ids.json
 
 # The smoke credential for check:browser, read by scripts/lib/browser/credential.mjs via
 # SMOKE_TOKEN_FILE. A bearer token, so it never lands in git, on the same

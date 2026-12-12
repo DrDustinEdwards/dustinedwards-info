@@ -4,8 +4,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { frontmatterSchema, isAllowedUrl, renderBody } from "../app/lib/content/pipeline.mjs";
+import { loadWorker } from "./lib/cloudflare-config.mjs";
 import { parseSource, ts } from "@dustinedwards/devkit/node/syntax";
-import { createTally, parseJsonc } from "@dustinedwards/devkit/node";
+import { createTally } from "@dustinedwards/devkit/node";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FIXTURE = join(root, "scripts", "fixtures", "url-protocol-cases.json");
@@ -206,25 +207,23 @@ for (const [label, property] of SCHEMA_FIELDS) {
   );
 }
 
-// Which entrypoint the platform may cache, read off wrangler.jsonc.example: gateway cache on would serve these redirects
-// from a store and hide readership, Renderer cache off renders every request, cross_version on serves stale.
+// Which entrypoint the platform may cache, read off cloudflare.config.ts: gateway cache on would serve these redirects
+// from a store and hide readership, Renderer cache off renders every request, cross-version on serves stale.
 {
-  const example = /** @type {any} */ (
-    parseJsonc(readFileSync(join(root, "wrangler.jsonc.example"), "utf8"))
-  );
-  assert("cache: Workers Cache is enabled at the top level", example.cache?.enabled === true);
+  const worker = await loadWorker();
+  assert("cache: Workers Cache is enabled at the top level", worker.cache?.enabled === true);
   assert(
     "cache: the GATEWAY entrypoint has cache DISABLED",
-    example.exports?.default?.cache?.enabled === false,
+    worker.exports?.default?.cache?.enabled === false,
   );
   assert(
     "cache: the RENDERER entrypoint has cache ENABLED",
-    example.exports?.Renderer?.cache?.enabled === true,
+    worker.exports?.Renderer?.cache?.enabled === true,
   );
   /* ABSENT rather than false: writing it would be a second place to state a safe default. */
   assert(
-    "cache: cross_version_cache is not enabled, so a deploy invalidates the cache",
-    !(example.cache?.cross_version_cache ?? false),
+    "cache: crossVersionCache is not enabled, so a deploy invalidates the cache",
+    !(worker.cache?.crossVersionCache ?? false),
   );
 }
 

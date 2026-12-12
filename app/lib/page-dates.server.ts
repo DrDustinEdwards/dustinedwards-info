@@ -1,5 +1,6 @@
 import { kvPageRecord, trackRenderedPageDates } from "@drdustinedwards/site-helpers/lastmod";
 import { SITE_ORIGIN } from "~/lib/site-origin.mjs";
+import { rendererOf } from "~/lib/bindings.server";
 
 // The day each page of /sitemap.xml last changed that no row or source file dates: a deploy's shallow checkout has no git
 // history for the routes behind /contact, /colophon, /features and the /systems pages. The daily page-dates job reads each
@@ -9,7 +10,7 @@ export const PAGE_DATES_KEY = "sitemap:page-dates";
 
 /** The page's HTML as the Renderer entrypoint renders it (the one the gateway asks), or null when it is not a page. */
 async function renderPage(ctx: ExecutionContext, path: string): Promise<string | null> {
-  const response = await ctx.exports.Renderer.fetch(
+  const response = await rendererOf(ctx.exports).fetch(
     new Request(`${SITE_ORIGIN}${path}`, { headers: { Accept: "text/html" } }),
   );
   return response.ok && (response.headers.get("Content-Type") ?? "").includes("text/html")

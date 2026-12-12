@@ -1,11 +1,12 @@
 // The Build command for Worker Previews (Cloudflare's Git integration). Cloudflare
-// runs it on every push to a PR branch, then `npx wrangler preview` publishes the result. It writes
-// ONLY the preview resources: the ids are looked up by the preview names, and no production id is
-// ever needed, so a missing lookup refuses rather than falling back to anything.
+// runs it on every push to a PR branch, then `npx cf previews deploy` builds the app as a preview (cloudflare.config.ts with
+// `isPreview` true) and publishes it. It writes ONLY the preview resources: the ids are looked up by the preview names and
+// written to cloudflare.ids.json for that build, and no production id is ever needed, so a missing lookup refuses rather
+// than falling back to anything.
 
 import { errorMessage } from "@dustinedwards/site-runtime/log";
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,11 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const PREVIEW_D1 = "dustinedwards-preview";
 const PREVIEW_KV = "dustinedwards-preview";
-const PLACEHOLDER = "set-by-build-preview";
-const CONFIG = join(root, "wrangler.jsonc");
-// Generated here and gitignored: `d1 migrations apply` reads the database from a config's top-level
-// d1_databases, and the real config's top level is production.
-const MIGRATIONS_CONFIG = join(root, "wrangler.preview-migrations.jsonc");
+const IDS_FILE = join(root, "cloudflare.ids.json");
 
 /** @param {string} why @returns {never} */
 function refuse(why) {
@@ -66,51 +63,17 @@ function previewKvId() {
   return found.id;
 }
 
-/**
- * Each placeholder must appear exactly once, inside `previews`: patching nothing would publish a
- * preview bound to a resource that does not exist, and looks exactly like patching correctly.
- *
- * @param {string} text @param {string} key @param {string} value
- */
-function patchOnce(text, key, value) {
-  const needle = `"${key}": "${PLACEHOLDER}"`;
-  const count = text.split(needle).length - 1;
-  if (count !== 1) refuse(`expected ${needle} once in wrangler.jsonc, found it ${count} times.`);
-  if (text.indexOf(needle) < text.indexOf(`"previews"`))
-    refuse(`${needle} sits outside the previews block.`);
-  return text.replace(needle, `"${key}": "${value}"`);
-}
-
 const d1Id = previewD1Id();
 const kvId = previewKvId();
 
-let config = readFileSync(CONFIG, "utf8");
-config = patchOnce(config, "database_id", d1Id);
-config = patchOnce(config, "id", kvId);
-writeFileSync(CONFIG, config);
+writeFileSync(IDS_FILE, `${JSON.stringify({ previewD1: d1Id, previewKv: kvId }, null, 2)}\n`);
 console.log(`build:preview: bound previews to ${PREVIEW_D1} and the ${PREVIEW_KV} KV namespace.`);
 
-writeFileSync(
-  MIGRATIONS_CONFIG,
-  `${JSON.stringify(
-    {
-      d1_databases: [
-        { binding: "DB", database_name: PREVIEW_D1, database_id: d1Id, migrations_dir: "drizzle" },
-      ],
-    },
-    null,
-    2,
-  )}\n`,
-);
-
-step(
-  `migrations on ${PREVIEW_D1}`,
-  `npx wrangler d1 migrations apply ${PREVIEW_D1} --remote --config wrangler.preview-migrations.jsonc`,
-);
-// The same build steps, in the same order, as ship's Build step.
+step(`migrations on ${PREVIEW_D1}`, `npx cf d1 migrations apply ${d1Id} --dir drizzle`);
+// The same build steps, in the same order, as ship's Build step, except the app build: `cf previews deploy` runs
+// that itself (with isPreview set), so the Workers Builds preview command does the build after this script.
 step("stack artifact", "npm run build:stack");
 step("content build", "npm run build:content");
-step("app build", "npm run build");
 // Ship runs check:content before its sync for the same reason: the sync runs no gate of its own.
 step("content check", "npm run check:content");
 /**

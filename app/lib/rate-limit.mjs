@@ -1,4 +1,5 @@
 import { limit } from "@dustinedwards/site-runtime/rate-limit";
+import { askBudgetOf } from "./bindings.server.ts";
 
 /**
  * One use of a fixed-window limit keyed by `key`, counted exactly by the ASK_BUDGET namespace, which
@@ -13,7 +14,7 @@ import { limit } from "@dustinedwards/site-runtime/rate-limit";
  * @returns {ReturnType<typeof limit>}
  */
 export function limitHit(env, key, maxHits, windowSeconds) {
-  return limit(env.ASK_BUDGET, key, [{ limit: maxHits, windowSeconds }], {
+  return limit(askBudgetOf(env), key, [{ limit: maxHits, windowSeconds }], {
     onUnavailable: "refuse",
   });
 }

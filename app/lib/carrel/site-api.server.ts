@@ -9,6 +9,7 @@ import {
   type PublishHook,
 } from "@dustinedwards/site-api";
 import type { GatewayStep } from "@dustinedwards/site-runtime/worker";
+import { askBudgetOf } from "~/lib/bindings.server";
 
 import { carrelSiteAdapter } from "~/lib/carrel/site-adapter.server";
 import { INDEXNOW_KEY } from "~/lib/indexnow.mjs";
@@ -41,7 +42,7 @@ function carrelApi(
   return standardSiteApi({
     adapter: carrelSiteAdapter({ env, ctx, origin, renderDocument }),
     key: env.CARREL_SITE_KEY,
-    limiter: env.ASK_BUDGET, // the whole site's exact limiter (wrangler.jsonc.example)
+    limiter: askBudgetOf(env), // the whole site's exact limiter (cloudflare.config.ts)
     db: env.DB,
     indexNow: { origin: SITE_ORIGIN, key: INDEXNOW_KEY },
     hooks: (standard) => [standard.indexNow, fromThisSite(standard.webmention)],

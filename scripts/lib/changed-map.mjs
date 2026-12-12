@@ -146,9 +146,9 @@ export const MAP = [
     gates: ["check:urls", "check:fonts", "check:links"],
   },
   {
-    /* check-urls asserts which entrypoint wrangler.jsonc.example lets the platform cache. */
-    what: "the wrangler config example",
-    test: /^wrangler\..*jsonc?(\.example)?$/,
+    /* check-urls asserts which entrypoint cloudflare.config.ts lets the platform cache. */
+    what: "the Worker config",
+    test: /^(cloudflare\.config\.ts|wrangler\..*jsonc?(\.example)?)$/,
     gates: ["check:secrets", "check:urls"],
   },
   {

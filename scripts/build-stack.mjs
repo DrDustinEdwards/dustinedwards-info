@@ -2,12 +2,12 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { loadWranglerView } from "./lib/cloudflare-config.mjs";
 import { surfaceOf, unhandledBindingKinds } from "./lib/wrangler-surface.mjs";
-import { isMain, parseJsonc } from "@dustinedwards/devkit/node";
+import { isMain } from "@dustinedwards/devkit/node";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const EXAMPLE_CONFIG = join(root, "wrangler.jsonc.example");
 const NOTES_PATH = join(root, "content", "stack-notes.json");
 const STACK_PATH = join(root, "content", "generated", "stack.json");
 
@@ -48,16 +48,16 @@ function serialize(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-function buildStack() {
+async function buildStack() {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  const config = /** @type {any} */ (parseJsonc(readFileSync(EXAMPLE_CONFIG, "utf8")));
+  const config = await loadWranglerView();
   const notes = JSON.parse(readFileSync(NOTES_PATH, "utf8"));
 
   // A binding kind no reader knows would be left off the colophon without a word.
   const unhandled = unhandledBindingKinds(config);
   if (unhandled.length > 0) {
     throw new Error(
-      `${EXAMPLE_CONFIG} declares binding kind(s) no reader in wrangler-surface.mjs handles: ${unhandled.join(", ")}`,
+      `cloudflare.config.ts declares binding kind(s) no reader in wrangler-surface.mjs handles: ${unhandled.join(", ")}`,
     );
   }
   const surface = surfaceOf(config);
@@ -76,7 +76,9 @@ function buildStack() {
 
   const d1 = config.d1_databases?.[0];
   if (typeof d1?.migrations_dir !== "string" || !d1.migrations_dir) {
-    throw new Error("wrangler.jsonc.example names no migrations_dir for its D1 database");
+    throw new Error(
+      "cloudflare.config.ts declares no D1 database, so there is no migrations directory",
+    );
   }
   // Defaulted to [], a missing list published "nothing was turned down" on the colophon.
   if (!Array.isArray(notes.notAdopted)) {
@@ -100,7 +102,7 @@ function buildStack() {
 }
 
 if (isMain(import.meta.url)) {
-  const stack = buildStack();
+  const stack = await buildStack();
   writeFileSync(STACK_PATH, serialize(stack), "utf8");
   console.log(
     `build:stack wrote content/generated/stack.json ` +

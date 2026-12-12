@@ -10,6 +10,8 @@
     // and it carries the alias and binding decisions the layer depends on, so a
     // typo in it should fail here rather than at the next test run.
     "vitest.config.ts",
+    // The Worker's Cloudflare configuration, which cf, the Vite plugin and the scripts all read.
+    "cloudflare.config.ts",
     "scripts/**/*",
     // The site origin (site-origin.mjs, re-exported by seo.ts): the Node scripts import the constant rather than restating it,
     // so this project has to reach the module.
