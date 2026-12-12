@@ -8,6 +8,11 @@
  * ownership (12.1), declared scope (12.3), append-only log before and after (12.4).
  */
 
+import {
+  decodeOffsetCursor,
+  encodeOffsetCursor,
+  offsetOf,
+} from "@dustinedwards/site-runtime/admin-mcp-kit";
 import { errorMessage } from "@dustinedwards/site-runtime/log";
 import type { AuditEnv } from "@dustinedwards/site-runtime/audit-log";
 import { logEvent } from "@dustinedwards/site-runtime/log";
@@ -49,29 +54,7 @@ const limitSchema = z
   .optional()
   .describe("Optional. How many records to return, 1 to 100. Defaults to 25.");
 
-/**
- * An opaque cursor (checklist T8): the offset of the next page, encoded so a client passes back what it was given
- * rather than building one. One this server did not give is refused before the round trip.
- */
-const CURSOR = /^[A-Za-z0-9+/]{1,16}$/;
-
-function encodeOffsetCursor(offset: number): string {
-  return btoa(`o:${offset}`).replace(/=+$/, "");
-}
-
-/** The offset a cursor names, or null for one this server never gave. */
-export function decodeOffsetCursor(cursor: string): number | null {
-  if (!CURSOR.test(cursor)) return null;
-  let decoded = "";
-  try {
-    decoded = atob(cursor + "=".repeat((4 - (cursor.length % 4)) % 4));
-  } catch {
-    return null;
-  }
-  const match = /^o:(\d{1,6})$/.exec(decoded);
-  return match ? Number(match[1]) : null;
-}
-
+/** An opaque cursor (checklist T8): the offset of the next page, so a client passes back what it was given; one this server did not give is refused before the round trip. */
 const cursorSchema = z
   .string()
   .refine(
@@ -193,7 +176,7 @@ async function runPaged(
     const all = data[key] as unknown[];
     const limit = typeof page.limit === "number" ? page.limit : 25;
     // The schema refused a cursor this server never gave, so a string here decodes.
-    const offset = typeof page.cursor === "string" ? (decodeOffsetCursor(page.cursor) ?? 0) : 0;
+    const offset = offsetOf(page);
     data[key] = all.slice(offset, offset + limit);
     const hasMore = offset + limit < all.length;
     data.page = {
