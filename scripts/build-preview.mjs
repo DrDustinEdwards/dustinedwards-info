@@ -70,7 +70,8 @@ writeFileSync(IDS_FILE, `${JSON.stringify({ previewD1: d1Id, previewKv: kvId }, 
 console.log(`build:preview: bound previews to ${PREVIEW_D1} and the ${PREVIEW_KV} KV namespace.`);
 
 step(`migrations on ${PREVIEW_D1}`, `npx cf d1 migrations apply ${d1Id} --dir drizzle`);
-// The same build steps, in the same order, as ship's Build step.
+// The same build steps, in the same order, as ship's Build step, except the app build: `cf previews deploy` runs
+// that itself (with isPreview set), so the Workers Builds preview command does the build after this script.
 step("stack artifact", "npm run build:stack");
 step("content build", "npm run build:content");
 // Ship runs check:content before its sync for the same reason: the sync runs no gate of its own.
