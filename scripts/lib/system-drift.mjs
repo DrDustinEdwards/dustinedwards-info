@@ -41,7 +41,7 @@ const ROOT_CONFIGS = [
  * @param {string} text
  * @returns {[string, string][]} [kind, name]
  */
-export function cloudflareConfigPartsOf(text) {
+function cloudflareConfigPartsOf(text) {
   /** @type {[string, string][]} */
   const parts = [];
   const worker = text.match(/\bworker:\s*\{\s*name:\s*"([^"]+)"/)?.[1];
