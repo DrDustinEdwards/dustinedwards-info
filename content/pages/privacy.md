@@ -10,7 +10,7 @@ What this site records, what it does not, and where each of those facts lives in
 
 ## Page views
 
-This site keeps no visitor record of its own. Page views are counted by **Cloudflare Web Analytics**, which Cloudflare switches on for this domain and which adds one small script to each page as it is delivered. The script measures that the page was viewed and how fast it loaded, and reports back to this site’s own address. Cloudflare says Web Analytics does not collect visitors’ personal data; the figures the site owner sees are totals by page, country and browser type, never a list of people.
+This site keeps no record of visitors in its own database. Page views are counted by **Cloudflare Web Analytics**, which Cloudflare switches on for this domain and which adds one small script to each page as it is delivered. The script measures that the page was viewed and how fast it loaded, and reports back to this site’s own address. Cloudflare says Web Analytics does not collect visitors’ personal data; the figures the site owner sees are totals by page, country and browser type, never a list of people.
 
 That script is the one thing on a page that this repository does not write: the site’s security policy names that single file as the only outside script it allows, so nothing else from another company can run. Cloudflare also counts requests as they pass through its network, which is how it tells search crawlers and AI crawlers apart from readers.
 
@@ -49,6 +49,8 @@ The lab workspace keeps a list of its members: email address, name, title, start
 ## Who else is involved
 
 **Cloudflare** runs everything: the Worker that serves these pages, the database, the file storage, the page-view analytics described above, and the model that answers Ask questions. The one script a page runs that this site did not write is Cloudflare’s analytics script, served from Cloudflare’s own address; no other company’s script runs on any page.
+
+Cloudflare also keeps a log of each request the Worker handles, for seven days, so the site’s owner can find what went wrong. A log entry holds the page address (a preview link’s code included), your IP address, the headers your browser sent and any cookies with them. One request in ten also gets a trace: the steps the server took to answer and how long each took, with the same page address. This covers every request, the reports and questions described above included. These logs stay with Cloudflare: the site sends them to no one else, Sentry included, and does not use them to count or follow readers.
 
 **The Germomics podcast host** is reached only if you play the episode on the home page: playing it loads the audio from the podcast’s host, by way of OP3, the download counter the show uses.
 

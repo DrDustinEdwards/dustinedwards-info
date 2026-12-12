@@ -46,60 +46,15 @@
 	// layout there, because Access guards /admin on the real domain; the Worker refuses a person
 	// there (no Access token is ever minted for it) and sends X-Robots-Tag: noindex.
 	"workers_dev": true,
-	// INVOCATION LOGS ARE OFF, and that is a PRIVACY setting rather than a cost
-	// one. An invocation log is "enriched with information available to
-	// Cloudflare in the context of the invocation", which measurably included
-	// `request.headers.cookie` and `cf-connecting-ip`: full reader IPs and
-	// session cookies were persisted for 7 days at a 100% sampling rate.
-	//
-	// There is NO field-level redaction. The documented configuration surface is
-	// `enabled`, `head_sampling_rate` and `logs.invocation_logs`; nothing masks
-	// or excludes an individual request header, so the only mechanism that drops
-	// those two fields is dropping the record that carries them.
-	//
-	// `enabled` STAYS TRUE deliberately. Our own console output and thrown
-	// errors are not invocation logs and keep flowing, so visibility into
-	// anything the code says about itself is unchanged. What is traded is the
-	// automatic per-request record. Visit counts are Cloudflare Web Analytics.
-	//
-	// TRACES ARE OFF, AND THE `false` IS A RULING RATHER THAN A DEFAULT.
-	//
-	// Ruled 2026-09-08 by Dustin: export LOGS to Sentry, never traces. The
-	// grounds are the same class as the invocation-log decision above, and they
-	// are specific rather than general.
-	//
-	// MEASURED against the current Cloudflare docs 2026-09-07: a fetch handler
-	// span carries `url.full`, `url.path` and `url.query` as attributes. This
-	// site puts a 43-character CAPABILITY in a PATH at `/preview/<token>`, so
-	// enabling traces would ship preview tokens to a third party. That is the
-	// exact exposure the retired per-path traffic write was fixed for on
-	// 2026-08-15, when the same token was found written verbatim into Analytics
-	// Engine, and the fix there was to redact the path before the write.
-	//
-	// `redact_query_string` DOES NOT HELP, which is the trap worth writing down:
-	// the token is in the PATH, not the query string, so the one setting that
-	// looks like it addresses this does not.
-	//
-	// What traces do NOT carry, checked in the same pass so the refusal is not
-	// broader than the reason: cookies and client IPs are absent from the
-	// documented attribute set. Only the four `url.*` attributes are the problem.
-	//
-	// STATED EXPLICITLY EVEN THOUGH FALSE IS THE DEFAULT, per the 2026-08-13
-	// cold-audit rule in capsid/conventions.md: "an upstream default is not a
-	// decision. Where a default is load-bearing for a security or growth
-	// property, set it explicitly to the value you want, even when that value is
-	// the default." Keep it false in both files, so turning it on is a diff
-	// somebody has to argue for.
-	//
-	// `head_sampling_rate` IS STATED, at 1: every log is kept. Traffic is small and the
-	// invocation record that would multiply volume is off, so there is nothing to sample away.
+	// Logs and traces as on the other sites (Dustin, 2026-12-12): every log kept, invocation logs on,
+	// traces sampled at 10%. They stay in Cloudflare (Workers Logs and traces, 7-day retention) and
+	// are not exported to Sentry, which gets errors only. An invocation log carries the request's
+	// headers, cookies and IP address and a trace carries the full URL, a /preview/<token> path
+	// included; /privacy says so.
 	"observability": {
 		"enabled": true,
-		"head_sampling_rate": 1,
-		"logs": {
-			"invocation_logs": false
-		},
-		"traces": { "enabled": false }
+		"logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true },
+		"traces": { "enabled": true, "head_sampling_rate": 0.1 }
 	},
 	"upload_source_maps": true,
 	// Workers Cache, in front of the Worker. Added for the Images binding: its
