@@ -49,16 +49,16 @@ export async function checkAskRate(env: Env, ip: string): Promise<GuardVerdict> 
   };
 }
 
-/**
- * Only on a cache miss. Reserve-then-generate, so two concurrent requests cannot both pass on one read;
- * never refunded on failure, since under-counting would make the ceiling a suggestion.
- */
 /** The one counter for the whole site's daily answer budget. */
 const singleton = (env: Env) => {
   const ask = askBudgetOf(env);
   return ask.get(ask.idFromName("global"));
 };
 
+/**
+ * Only on a cache miss. Reserve-then-generate, so two concurrent requests cannot both pass on one read;
+ * never refunded on failure, since under-counting would make the ceiling a suggestion.
+ */
 export async function reserveAskBudget(env: Env): Promise<GuardVerdict> {
   const budget = singleton(env);
 
