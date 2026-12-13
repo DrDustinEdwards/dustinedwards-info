@@ -440,7 +440,7 @@ needs no secret. Saving writes the local D1 source, so the editor needs none eit
 attaches and checks its email against the `ADMIN_EMAIL` and `CO_OWNER_EMAILS` secrets (`app/lib/access.server.ts`). To recreate
 it on a new account:
 
-1. Zero Trust > Access > Applications > Add > Self-hosted. Name `dustinedwards-login`. Destinations
+1. Zero Trust > Access > Applications > Add > Self-hosted. Name `dustinedwards.info admin`. Destinations
    `<domain>/admin` and `<domain>/admin/*`.
 2. A policy (`dustinedwards-admin`) with action Allow and Include: Emails, one per administrator, the
    same people as `ADMIN_EMAIL` and `CO_OWNER_EMAILS` (`npx wrangler secret put ADMIN_EMAIL`, `npx wrangler secret put CO_OWNER_EMAILS`, comma-separated).

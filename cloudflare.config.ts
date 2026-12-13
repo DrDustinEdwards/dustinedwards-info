@@ -81,8 +81,8 @@ export default defineConfig(({ isPreview }) => {
     // PREVIEW is empty in production and "1" in a preview, so production never carries it set. workers/app.ts and
     // routes/robots.ts read it for noindex.
     PREVIEW: bindings.text<string>(isPreview ? "1" : ""),
-    // ACCESS_TEAM_DOMAIN and the AUD tags name the Access applications that guard /admin (dustinedwards-login) and
-    // /lab-bench (dustinedwards-login-lab, its own tag so a /admin token is refused at /lab-bench and the reverse). None is
+    // ACCESS_TEAM_DOMAIN and the AUD tags name the Access applications that guard /admin (dustinedwards.info admin) and
+    // /lab-bench (dustinedwards.info lab, its own tag so a /admin token is refused at /lab-bench and the reverse). None is
     // a credential: the tag is public in every token Access issues. Empty, /lab-bench would admit nobody.
     ACCESS_TEAM_DOMAIN: bindings.text<string>("dustinedwards.cloudflareaccess.com"),
     ACCESS_AUD: bindings.text<string>(

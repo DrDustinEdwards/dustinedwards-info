@@ -384,13 +384,13 @@ and confirm the next Capsid watcher pass repairs rather than reports.
 
 ## 5b. The admin login (Cloudflare Access)
 
-`/admin` is guarded by the Access application `dustinedwards-login` (team domain
+`/admin` is guarded by the Access application `dustinedwards.info admin` (team domain
 `dustinedwards.cloudflareaccess.com`). Access signs in the person; the Worker then verifies the signed
 token itself (`app/lib/access.server.ts`: signature against the team's published keys, `aud` equal to
 `ACCESS_AUD`, `iss` equal to the team domain, expiry). Both values are plain vars in `cloudflare.config.ts`.
 
 **Who may administer the site is the `ADMIN_EMAIL` secret (the main admin) and the `CO_OWNER_EMAILS` secret (co-owners, comma-separated; full use, no say over admins)**, and the Access policy
-`dustinedwards-admin` (Zero Trust > Access > Applications > `dustinedwards-login` > Policies >
+`dustinedwards-admin` (Zero Trust > Access > Applications > `dustinedwards.info admin` > Policies >
 `dustinedwards-admin` > the Include rule "Emails") must admit the same people. The Worker checks the
 token's email against that roster too, so a policy that admits too much makes nobody else an
 administrator (they get a 403). Add or remove an administrator in both: `npx wrangler secret put
@@ -416,7 +416,7 @@ development build and the host is localhost; a production build compiles that br
 
 `/lab-bench` is the lab members' workspace. Lab members are not administrators: they are the people with an
 active row in `members` (managed at `/lab-bench/members`) plus the Primary Owner (`PRIMARY_OWNER_EMAIL`). So
-`/lab-bench` has its own Access application, never `dustinedwards-login`: that application's people are
+`/lab-bench` has its own Access application, never `dustinedwards.info admin`: that application's people are
 administrators (`ADMIN_EMAIL`, `CO_OWNER_EMAILS`), and a lab token must never open `/admin` (capsid
 docs/design/design-identity-roles.md). The Worker checks the lab token against `ACCESS_LAB_AUD` and
 refuses an /admin token there, and the reverse at /admin. Until the application exists, `/lab-bench` answers
@@ -429,7 +429,7 @@ Set it up once, in the Cloudflare dashboard (Zero Trust):
    application admits everyone with a login, and the workspace refuses a person with no active row. There is no `lab-members`
    group to keep (remove it if it exists).
 2. **The application.** Access controls > Applications > Add an application > Self-hosted. Name
-   `dustinedwards-lab-login`. Session duration 24 hours. Public hostname: domain `dustinedwards.info`,
+   `dustinedwards.info lab`. Session duration 24 hours. Public hostname: domain `dustinedwards.info`,
    path `lab-bench`. Identity providers: One-time PIN only.
 3. **Its people policy.** In that application, Add a policy: name `dustinedwards-lab-members`, action
    Allow, Include: Everyone. The Primary Owner gets in with no row, since the Worker admits `PRIMARY_OWNER_EMAIL` itself.
