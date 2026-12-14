@@ -106,7 +106,7 @@ function Fact({ term, children }: { term: string; children: React.ReactNode }) {
 
 /** A fact that could not be found, with the reason it could not, so it is listed rather than left out. */
 function NotFound({ reason }: { reason: string | null }) {
-  return <span className="registry-missing">Not found: {reason ?? "not recorded"}</span>;
+  return <span className="registry-missing">Not recorded: {reason ?? "no record"}</span>;
 }
 
 /** The size a paper states, compared with the one computed, only where the paper states an exact size. */

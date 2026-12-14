@@ -109,7 +109,7 @@ describe("one primer", () => {
     // Position and product are computed on the named reference, and a paper that could not be read says so.
     expect(html).toContain("DQ387450.1");
     expect(html).toContain("258 to 275");
-    expect(html).toContain("Not found:");
+    expect(html).toContain("Not recorded:");
   });
 
   it("shows the pair's product on the reverse primer too, though it is stated once, on the forward", async () => {
@@ -317,7 +317,7 @@ describe("the reagents table", () => {
     expect(html).toContain(
       "No procedure with the recipe profile exists yet for the lab&#x27;s PYCa",
     );
-    expect(html).toContain("Not found:");
+    expect(html).toContain("Not recorded:");
     expect(html).toContain("who supplies the lab&#x27;s zinc chloride");
   });
 
@@ -366,7 +366,7 @@ describe("the reagents table", () => {
     const text = await (await twin({ kind: "reagents" })).text();
     expect(text).toContain("| Reagent | Supplier | Catalog number | Link | Protocols |");
     expect(text).toContain("| GoTaq® Flexi DNA polymerase | Promega | M8296 |");
-    expect(text).toContain("Not found:");
+    expect(text).toContain("Not recorded:");
     expect(text).toContain("- PYCa, recipe: No procedure with the recipe profile exists yet");
   });
 
@@ -393,7 +393,7 @@ describe("the equipment table", () => {
       expect(html).toContain(name);
     expect(html).toContain('href="/research/protocols/phage-dna-extraction"');
     expect(html).toContain('href="/research/protocols/phage-isolation"');
-    expect(html).toContain("Not found:");
+    expect(html).toContain("Not recorded:");
     expect(html).toContain("Waiting on Dustin: the ZnCl2 rotor (core.md)");
     expect(html).toContain("who makes the lab&#x27;s water bath");
     await expect(kindPage("equipment", undefined, "?sort=name")).rejects.toMatchObject({
