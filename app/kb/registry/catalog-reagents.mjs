@@ -158,7 +158,7 @@ export function reagentsMarkdown(reagents, origin) {
     "| Reagent | Supplier | Catalog number | Link | Protocols |",
     "| --- | --- | --- | --- | --- |",
     ...lines,
-    ...(gaps.length > 0 ? ["", "Not found:", "", ...gaps] : []),
+    ...(gaps.length > 0 ? ["", "Not recorded:", "", ...gaps] : []),
   ].join("\n");
 }
 
@@ -293,7 +293,7 @@ export function equipmentMarkdown(items, origin) {
     "| Equipment | Manufacturer | Rotor | Protocols |",
     "| --- | --- | --- | --- |",
     ...lines,
-    ...(gaps.length > 0 ? ["", "Not found:", "", ...gaps] : []),
+    ...(gaps.length > 0 ? ["", "Not recorded:", "", ...gaps] : []),
   ].join("\n");
 }
 

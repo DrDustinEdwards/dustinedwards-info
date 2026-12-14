@@ -47,7 +47,7 @@ await test("the table lists each item's protocols, read from the protocols that 
     "| Equipment | Manufacturer | Rotor | Protocols |",
     "| Water bath |",
     "[A](https://example.com/research/protocols/a)",
-    "Not found:",
+    "Not recorded:",
     "- Water bath, manufacturer: No record in the repo states who makes the lab's water bath.",
     "- Microcentrifuge, rotor: Waiting on Dustin: the ZnCl2 rotor (core.md).",
   ]) {
