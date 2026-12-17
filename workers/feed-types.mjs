@@ -1,3 +1,5 @@
+import { mediaType } from "@dustinedwards/site-runtime/http";
+
 /**
  * Content types that get no CSP: a feed or sitemap is parsed, never rendered as a document (a PDF is shown by the
  * browser's own viewer), so a policy there is bytes on every shared-cached response that protect nothing. Named
@@ -23,6 +25,5 @@ const UNPOLICED_TYPES = new Set([
  */
 export function isUnpolicedType(contentType) {
   if (!contentType) return false;
-  const type = (contentType.split(";")[0] ?? "").trim().toLowerCase();
-  return UNPOLICED_TYPES.has(type);
+  return UNPOLICED_TYPES.has(mediaType(contentType));
 }
