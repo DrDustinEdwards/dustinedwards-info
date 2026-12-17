@@ -107,7 +107,7 @@ describe("/theme", () => {
       } as never);
       expect(response.status).toBe(400);
       expect(response.headers.get("set-cookie")).toBeNull();
-      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
     }
   });
 });
