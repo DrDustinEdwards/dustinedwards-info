@@ -127,6 +127,13 @@ beforeEach(async () => {
 });
 
 describe("the /lab-bench gate", () => {
+  // The gate reads the real clock, which also checks the token, so the rows it admits must end after any date it runs on.
+  beforeEach(async () => {
+    await env.DB.prepare(
+      "UPDATE members SET end_date = '2099-12-18' WHERE end_date = '2026-12-18'",
+    ).run();
+  });
+
   async function through(
     token: string | null,
     overrides: object = VARS,
