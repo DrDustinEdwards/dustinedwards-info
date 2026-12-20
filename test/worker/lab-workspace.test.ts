@@ -138,6 +138,8 @@ describe("the /lab-bench gate", () => {
       headers: token ? { "cf-access-jwt-assertion": token } : {},
     });
     let seen: Actor | undefined;
+    // The seeded rows end on 2026-12-18; the gate reads the clock, so it runs at NOW like every other call here.
+    vi.spyOn(Date, "now").mockReturnValue(NOW);
     try {
       await throughMiddleware(
         mw,
