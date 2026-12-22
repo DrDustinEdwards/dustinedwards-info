@@ -134,8 +134,7 @@ export default defineConfig(({ isPreview }) => {
       name: "dustinedwards",
       compatibilityDate: "2026-12-22",
       // `nodejs_compat` and `nodejs_compat_v2` are both on by default from a compatibility date of 2026-08-04, so neither
-      // is listed. enable_request_signal: `request.signal` fires when the client disconnects, which site-runtime reads
-      // (react-entry.mjs, log.mjs); it is on by default only from 2026-11-17. nodejs_als: AsyncLocalStorage, which the Sentry
+      // is listed. nodejs_als: AsyncLocalStorage, which the Sentry
       // SDK keeps each invocation's reports apart with (site-runtime ./sentry). global_fetch_strictly_public: a Worker on a
       // Custom Domain that fetches its own hostname gets a 522 (Cloudflare error 522 docs); with it the site API webmention
       // hook reads the live page through the public front door.
