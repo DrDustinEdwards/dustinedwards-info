@@ -140,7 +140,7 @@
     "unpdf": "2.2.3",
     "vite": "8.4.4",
     "vitest": "5.1.2",
-    "wrangler": "4.173.1"
+    "wrangler": "4.176.0"
   },
   "overrides": {
     "linkedom": {
