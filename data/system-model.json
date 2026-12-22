@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-12-08",
+  "as_of": "2026-12-21",
   "systems": [
     {
       "id": "capsid",
@@ -158,9 +158,12 @@
       "short": "Ind[ie]",
       "family": "site",
       "ring": "used",
-      "private": true,
+      "private": false,
       "description": "The site of Ind[ie] Gamers, an independent game studio. Its devlog posts and game pages live in D1 and are written through Carrel.",
-      "domain": "indgamers.com"
+      "domain": "indgamers.com",
+      "repos": [
+        "https://github.com/DrDustinEdwards/indgamers"
+      ]
     },
     {
       "id": "foxing",
@@ -3258,8 +3261,8 @@
   ],
   "counts": {
     "systems": 22,
-    "public": 20,
-    "private": 2,
+    "public": 21,
+    "private": 1,
     "containers": 144,
     "relationships": 263
   }
