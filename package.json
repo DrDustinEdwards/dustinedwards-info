@@ -146,6 +146,9 @@
     "linkedom": {
       "htmlparser2": "$htmlparser2"
     },
+    "microformats-parser": {
+      "parse5": "8.1.1"
+    },
     "micromark-extension-math": {
       "katex": "$katex"
     },
