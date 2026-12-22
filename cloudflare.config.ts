@@ -132,14 +132,14 @@ export default defineConfig(({ isPreview }) => {
   return {
     worker: {
       name: "dustinedwards",
-      compatibilityDate: "2026-09-01",
+      compatibilityDate: "2026-12-22",
       // `nodejs_compat` and `nodejs_compat_v2` are both on by default from a compatibility date of 2026-08-04, so neither
       // is listed. enable_request_signal: `request.signal` fires when the client disconnects, which site-runtime reads
       // (react-entry.mjs, log.mjs); it is on by default only from 2026-11-17. nodejs_als: AsyncLocalStorage, which the Sentry
       // SDK keeps each invocation's reports apart with (site-runtime ./sentry). global_fetch_strictly_public: a Worker on a
       // Custom Domain that fetches its own hostname gets a 522 (Cloudflare error 522 docs); with it the site API webmention
       // hook reads the live page through the public front door.
-      compatibilityFlags: ["enable_request_signal", "nodejs_als", "global_fetch_strictly_public"],
+      compatibilityFlags: ["nodejs_als", "global_fetch_strictly_public"],
       // Run the gateway next to D1. The primary is in Chicago (Workers traces, D1 `served_by_colo` ORD, 2026-12-12), so the
       // hint is Azure's Chicago region: with aws:us-east-1 (Virginia) each gateway D1 trip took a median 42 ms, as txasm's did
       // before its move to the same region (48 -> 17 ms). Static assets and stored pages are still served from the visitor's
