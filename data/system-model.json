@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-12-21",
+  "as_of": "2026-12-23",
   "systems": [
     {
       "id": "capsid",
@@ -269,8 +269,11 @@
       "short": "Backups",
       "family": "plumbing",
       "ring": "used",
-      "private": true,
-      "description": "Copies every site's daily D1 dumps and media to an Object Lock bucket in Amazon S3, so losing the Cloudflare account does not lose the data."
+      "private": false,
+      "description": "Copies every site's daily D1 dumps and media to an Object Lock bucket in Amazon S3, so losing the Cloudflare account does not lose the data.",
+      "repos": [
+        "https://github.com/DrDustinEdwards/capsid-backups"
+      ]
     }
   ],
   "containers": [
@@ -3261,8 +3264,8 @@
   ],
   "counts": {
     "systems": 22,
-    "public": 21,
-    "private": 1,
+    "public": 22,
+    "private": 0,
     "containers": 144,
     "relationships": 263
   }
