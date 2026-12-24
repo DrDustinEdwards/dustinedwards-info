@@ -24,7 +24,6 @@ const MODEL = loadSystemModel(
 const IDS = MODEL.systems.map((s) => s.id);
 const CORE = MODEL.systems.find((s) => s.ring === "core")?.id ?? "";
 const SHARED = MODEL.systems.find((s) => s.ring === "shared")?.id ?? CORE;
-const PRIVATE = MODEL.systems.find((s) => s.private);
 
 /** The map's own script, gzipped, under the design's budget. */
 const SCRIPT_BUDGET_GZIP = 25 * 1024;
@@ -187,24 +186,17 @@ async function everySystemHasAPage() {
     const columns = ["used-by", "inside", "uses"].every((c) => html.includes(`data-column="${c}"`));
     if (!res.ok || !columns || !html.includes(`data-system="${s.id}"`))
       bad.push(`${s.id} (${res.status}${columns ? "" : ", no columns"})`);
+    else if (
+      s.private &&
+      (!html.includes("private repo") || /href="https:\/\/github\.com\//.test(html))
+    )
+      bad.push(`${s.id} (private, but links a repo or does not say so)`);
   }
   ok(
-    "/systems/<id>: every system's page answers with what uses it, its parts and what it uses",
+    "/systems/<id>: every system's page answers with what uses it, its parts and what it uses; a private one says so and links no repo",
     bad.length === 0,
     bad.join(", ") || `${IDS.length} pages`,
   );
-  if (PRIVATE) {
-    const html = await (
-      await fetch(`${BASE}${systemPath(PRIVATE.id)}`, {
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      })
-    ).text();
-    ok(
-      "/systems/<id>: a private system is shown in full, says its repo is private and links none",
-      html.includes("private repo") && !/href="https:\/\/github\.com\//.test(html),
-      PRIVATE.id,
-    );
-  }
   const missing = await fetch(`${BASE}/systems/no-such-system`, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
