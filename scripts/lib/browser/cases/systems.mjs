@@ -178,7 +178,6 @@ async function focusLightsTies(/** @type {import("puppeteer").Page} */ page) {
 /** Every system has a page with its three columns, a private one says so and links no repo, and an unknown id is 404. */
 async function everySystemHasAPage() {
   const bad = [];
-  const linked = [];
   for (const s of MODEL.systems) {
     const res = await fetch(`${BASE}${systemPath(s.id)}`, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -187,18 +186,16 @@ async function everySystemHasAPage() {
     const columns = ["used-by", "inside", "uses"].every((c) => html.includes(`data-column="${c}"`));
     if (!res.ok || !columns || !html.includes(`data-system="${s.id}"`))
       bad.push(`${s.id} (${res.status}${columns ? "" : ", no columns"})`);
-    if (s.private && (!html.includes("private repo") || /href="https:\/\/github\.com\//.test(html)))
-      linked.push(s.id);
+    else if (
+      s.private &&
+      (!html.includes("private repo") || /href="https:\/\/github\.com\//.test(html))
+    )
+      bad.push(`${s.id} (private, but links a repo or does not say so)`);
   }
   ok(
-    "/systems/<id>: every system's page answers with what uses it, its parts and what it uses",
+    "/systems/<id>: every system's page answers with what uses it, its parts and what it uses; a private one says so and links no repo",
     bad.length === 0,
     bad.join(", ") || `${IDS.length} pages`,
-  );
-  ok(
-    "/systems/<id>: a private system is shown in full, says its repo is private and links none",
-    linked.length === 0,
-    linked.join(", ") || `${MODEL.systems.filter((s) => s.private).length} private`,
   );
   const missing = await fetch(`${BASE}/systems/no-such-system`, {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
