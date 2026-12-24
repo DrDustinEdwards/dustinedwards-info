@@ -127,3 +127,6 @@ reports/
 
 # The code map's coverage run (.github/workflows/code-map.yml).
 coverage/
+
+# Written by every build (site-runtime-headers) from the site registry, so never committed.
+public/_headers
