@@ -73,10 +73,9 @@ await test("the committed model passes, and a private system names no repo", () 
   const model = loadSystemModel(
     JSON.parse(readFileSync(new URL("../data/system-model.json", import.meta.url), "utf8")),
   );
-  assert.ok(
-    model.systems.length >= 10 && model.systems.some((s) => s.private),
-    `read ${model.systems.length} systems`,
-  );
+  // Which repos are private is Capsid's to say, and none at all is a valid model: the fixture below
+  // holds the private case.
+  assert.ok(model.systems.length >= 10, `read ${model.systems.length} systems`);
   const linked = fixture();
   linked.systems[3].repos = ["https://github.com/example/hidden"];
   assert.throws(

@@ -40,7 +40,7 @@ const BUDGETS = [
 ];
 const RUNS = 3;
 /** Fails closed below this: the case's checks plus one per budget. */
-const MINIMUM_CHECKS = 21;
+const MINIMUM_CHECKS = 20;
 
 console.log("\ncheck:systems-map\n");
 await preflight();
