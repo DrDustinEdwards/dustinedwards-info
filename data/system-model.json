@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-12-21",
+  "as_of": "2026-12-26",
   "systems": [
     {
       "id": "capsid",
@@ -163,6 +163,19 @@
       "domain": "indgamers.com",
       "repos": [
         "https://github.com/DrDustinEdwards/indgamers"
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "short": "Home",
+      "family": "site",
+      "ring": "used",
+      "private": false,
+      "description": "A private household site behind sign-in.",
+      "domain": "home.dustinedwards.info",
+      "repos": [
+        "https://github.com/DrDustinEdwards/home"
       ]
     },
     {
@@ -1288,7 +1301,15 @@
       "name": "txasm-books",
       "kind": "bucket",
       "technology": "R2",
-      "description": "Generated abstract books, and the nightly D1 dumps under backups/."
+      "description": "Generated abstract books."
+    },
+    {
+      "id": "txasm-backups",
+      "system": "txasm",
+      "name": "txasm-backups",
+      "kind": "bucket",
+      "technology": "R2",
+      "description": "The nightly D1 dumps and the copy of the uploads bucket."
     },
     {
       "id": "txasm-cron",
@@ -1385,6 +1406,38 @@
       "kind": "cron",
       "technology": "Workers cron trigger",
       "description": "At 03:37 UTC, dumps the D1 database with d1-dump. Every minute, publishes the updates Carrel scheduled."
+    },
+    {
+      "id": "home-worker",
+      "system": "home",
+      "name": "Site Worker",
+      "kind": "worker",
+      "technology": "React Router 8 on a Cloudflare Worker",
+      "description": "Serves the signed-in pages."
+    },
+    {
+      "id": "home-db",
+      "system": "home",
+      "name": "home",
+      "kind": "database",
+      "technology": "D1",
+      "description": "The site's records."
+    },
+    {
+      "id": "home-backups",
+      "system": "home",
+      "name": "home-backups",
+      "kind": "bucket",
+      "technology": "R2",
+      "description": "The nightly D1 dumps."
+    },
+    {
+      "id": "home-cron",
+      "system": "home",
+      "name": "Nightly backup",
+      "kind": "cron",
+      "technology": "Workers cron trigger",
+      "description": "At 08:52 UTC, dumps the D1 database with d1-dump."
     },
     {
       "id": "capsid-backups-mirror",
@@ -2383,6 +2436,12 @@
       "kind": "reads"
     },
     {
+      "id": "txasm-cron--writes--txasm-backups",
+      "from": "txasm-cron",
+      "to": "txasm-backups",
+      "kind": "writes"
+    },
+    {
       "id": "julie-worker--reads--julie-db",
       "from": "julie-worker",
       "to": "julie-db",
@@ -2419,9 +2478,9 @@
       "kind": "reads"
     },
     {
-      "id": "capsid-backups-mirror--reads--txasm-books",
+      "id": "capsid-backups-mirror--reads--txasm-backups",
       "from": "capsid-backups-mirror",
-      "to": "txasm-books",
+      "to": "txasm-backups",
       "kind": "reads"
     },
     {
@@ -2482,6 +2541,30 @@
       "id": "capsid-backups-mirror--reads--carrel-backups",
       "from": "capsid-backups-mirror",
       "to": "carrel-backups",
+      "kind": "reads"
+    },
+    {
+      "id": "home-worker--reads--home-db",
+      "from": "home-worker",
+      "to": "home-db",
+      "kind": "reads"
+    },
+    {
+      "id": "home-cron--reads--home-db",
+      "from": "home-cron",
+      "to": "home-db",
+      "kind": "reads"
+    },
+    {
+      "id": "home-cron--writes--home-backups",
+      "from": "home-cron",
+      "to": "home-backups",
+      "kind": "writes"
+    },
+    {
+      "id": "capsid-backups-mirror--reads--home-backups",
+      "from": "capsid-backups-mirror",
+      "to": "home-backups",
       "kind": "reads"
     },
     {
@@ -2554,6 +2637,12 @@
       "id": "capsid--coordinates--julieedwards-info",
       "from": "capsid",
       "to": "julieedwards-info",
+      "kind": "coordinates"
+    },
+    {
+      "id": "capsid--coordinates--home",
+      "from": "capsid",
+      "to": "home",
       "kind": "coordinates"
     },
     {
@@ -2917,6 +3006,30 @@
       "kind": "installs"
     },
     {
+      "id": "home--installs--d1-dump",
+      "from": "home",
+      "to": "d1-dump",
+      "kind": "installs"
+    },
+    {
+      "id": "home--installs--site-runtime",
+      "from": "home",
+      "to": "site-runtime",
+      "kind": "installs"
+    },
+    {
+      "id": "home--installs--capsomer",
+      "from": "home",
+      "to": "capsomer",
+      "kind": "installs"
+    },
+    {
+      "id": "home--installs--devkit",
+      "from": "home",
+      "to": "devkit",
+      "kind": "installs"
+    },
+    {
       "id": "txasm--installs--prelum",
       "from": "txasm",
       "to": "prelum",
@@ -3188,7 +3301,7 @@
         {
           "relationship": "capsid-worker--writes--capsid-grokbots",
           "toward": "capsid-grokbots",
-          "text": "Delivered: the Worker posts it to a bot's webhook, Front by default, which hands it to the bot that should answer, or Sites directly. It sends at most 30 an hour, 40 a day and 10 a day per thread."
+          "text": "Delivered: the Worker posts it to a bot's webhook, Front by default, which hands it to the bot that should answer, or Sites directly. It sends at most 30 an hour, 120 a day and 30 a day per thread."
         },
         {
           "relationship": "capsid-grokbots--writes--capsid-worker",
@@ -3260,10 +3373,10 @@
     }
   ],
   "counts": {
-    "systems": 22,
-    "public": 21,
+    "systems": 23,
+    "public": 22,
     "private": 1,
-    "containers": 144,
-    "relationships": 263
+    "containers": 149,
+    "relationships": 273
   }
 }
