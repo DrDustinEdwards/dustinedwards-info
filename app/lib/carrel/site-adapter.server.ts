@@ -61,7 +61,7 @@ import {
   validateAndRender,
 } from "~/lib/editor/publish.server";
 import { postColumnValues, type PostRecord } from "~/lib/editor/post-rows.server";
-import { readState } from "~/lib/editor/publish-policy.mjs";
+import { readPublishState } from "~/lib/editor/publish-policy.mjs";
 import { SITE, SITE_ORIGIN } from "~/lib/seo";
 
 type CarrelEnv = Env;
@@ -237,7 +237,7 @@ export function carrelSiteAdapter(options: {
       const updated = await env.DB.prepare(`SELECT updated_at FROM posts WHERE slug = ?1`)
         .bind(id)
         .first<{ updated_at: number }>();
-      const { firstPublished } = readState(file.content);
+      const { firstPublished } = readPublishState(file.content);
       const status = statusOf(file.content);
       return {
         id,
@@ -260,7 +260,7 @@ export function carrelSiteAdapter(options: {
       const file = await fileForSave(env, postPath(id), input.expectedVersion);
       const raw = file
         ? withPublication(input.source, {
-            draft: readState(file.content).draft,
+            draft: readPublishState(file.content).draft,
             publishAt: frontKey(file.content, "publish_at").trim() || null,
           })
         : withPublication(input.source, { draft: true });
@@ -368,7 +368,7 @@ export function carrelSiteAdapter(options: {
       } catch (error) {
         return asSiteApiError(env, error, postPath(id));
       }
-      const everPublic = readState(file.content).firstPublished !== null;
+      const everPublic = readPublishState(file.content).firstPublished !== null;
       const moved = await movePost(env, {
         from: id,
         to,

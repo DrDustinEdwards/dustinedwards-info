@@ -93,7 +93,7 @@
           "kind": "assertion",
           "gate": "check:ask-guards",
           "file": "scripts/lib/guards-publish-policy.mjs",
-          "text": "readState reads a previously published post"
+          "text": "readPublishState reads a previously published post"
         }
       ]
     },

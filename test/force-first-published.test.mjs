@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 
 import { matter } from "@drdustinedwards/site-helpers/matter";
 
-import { forceFirstPublished, readState } from "../app/lib/editor/publish-policy.mjs";
+import { forceFirstPublished, readPublishState } from "../app/lib/editor/publish-policy.mjs";
 
 /**
  * Dates flattened to their ISO day so a `Date` and the string that produced it compare equal.
@@ -40,9 +40,9 @@ function roundTrip(input, value) {
   assert.deepEqual(fields(output), want, "the frontmatter is not what was asked for");
   assert.equal(body(output), body(input), "the body changed");
   assert.equal(
-    readState(output).firstPublished,
+    readPublishState(output).firstPublished,
     value,
-    "readState disagrees with the stamp, which is the pair the policy runs on",
+    "readPublishState disagrees with the stamp, which is the pair the policy runs on",
   );
   return output;
 }

@@ -11,7 +11,7 @@ import {
   splitSource,
 } from "@drdustinedwards/site-helpers/frontmatter";
 
-import { readState } from "~/lib/editor/publish-policy.mjs";
+import { readPublishState } from "~/lib/editor/publish-policy.mjs";
 
 /** One top-level key of a source's front matter as text, "" when it has none. */
 export const frontKey = (raw: string, key: string) => readKey(splitSource(raw).front, key);
@@ -23,7 +23,7 @@ export function effectivePublishAt(raw: string): number {
 
 /** Draft or published, from the file itself, which is the only authority on status. Carrel holds a scheduled post. */
 export function statusOf(raw: string): ContentStatus {
-  return readState(raw).draft ? "draft" : "published";
+  return readPublishState(raw).draft ? "draft" : "published";
 }
 
 /** The source with its front matter edited; a source with none is refused, since its status cannot be set. */

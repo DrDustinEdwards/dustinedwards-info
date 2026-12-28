@@ -7,7 +7,7 @@ import {
   PolicyError,
   decide,
   decideDelete,
-  readState,
+  readPublishState,
 } from "../../app/lib/editor/publish-policy.mjs";
 import { functionBody } from "./source-body.mjs";
 import { stripComments } from "./strip-comments.mjs";
@@ -100,7 +100,7 @@ export function checkAdminRoute() {
       incomingRaw: file({ draft: false }),
       priorRaw: file({ draft: true }),
     });
-    const stamped = readState(r.raw).firstPublished;
+    const stamped = readPublishState(r.raw).firstPublished;
     eq(
       "admin first publish stamps a date",
       typeof stamped === "string" && /^\d{4}-\d{2}-\d{2}$/.test(stamped),
@@ -119,7 +119,7 @@ export function checkAdminRoute() {
     eq("a submitted first_published never wins over the file", r.firstPublished, "2026-01-01");
     eq(
       "and the raw written out carries the file's value",
-      readState(r.raw).firstPublished,
+      readPublishState(r.raw).firstPublished,
       "2026-01-01",
     );
   }
@@ -139,7 +139,7 @@ export function checkAdminRoute() {
       priorRaw: file({ draft: false, firstPublished: "2026-01-01" }),
     });
     eq("unpublishing preserves first_published", r.firstPublished, "2026-01-01");
-    eq("and writes it back into the file", readState(r.raw).firstPublished, "2026-01-01");
+    eq("and writes it back into the file", readPublishState(r.raw).firstPublished, "2026-01-01");
   }
 
   {
