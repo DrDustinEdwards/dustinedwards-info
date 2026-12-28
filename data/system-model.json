@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-12-26",
+  "as_of": "2026-12-28",
   "systems": [
     {
       "id": "capsid",
@@ -3296,7 +3296,7 @@
         {
           "relationship": "capsid-worker--serves--capsid-agents",
           "toward": "capsid-worker",
-          "text": "Sent: a Claude session calls Message the Grok Bots, an admin tool, with its message and its thread."
+          "text": "Sent: a Claude session calls Message the other agents, an admin-only tool, with its message and its thread."
         },
         {
           "relationship": "capsid-worker--writes--capsid-grokbots",
