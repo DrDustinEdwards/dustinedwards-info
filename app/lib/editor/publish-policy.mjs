@@ -46,7 +46,7 @@ export class PolicyError extends Error {
  * @param {string} raw
  * @returns {{ draft: boolean, firstPublished: string | null }}
  */
-export function readState(raw) {
+export function readPublishState(raw) {
   const data = /** @type {Record<string, unknown>} */ (matter(raw).data);
   const value = data.first_published;
   const firstPublished =
@@ -171,8 +171,8 @@ export function decideDelete(options) {
  * @returns {{ raw: string, firstPublished: string | null, published: boolean, outcome: SaveOutcome }}
  */
 export function decide(options) {
-  const incoming = readState(options.incomingRaw);
-  const prior = options.priorRaw ? readState(options.priorRaw) : null;
+  const incoming = readPublishState(options.incomingRaw);
+  const prior = options.priorRaw ? readPublishState(options.priorRaw) : null;
 
   // The prior FILE is the only authority, and the check is on the resulting state, not a diff.
   const priorFirstPublished = prior?.firstPublished ?? null;

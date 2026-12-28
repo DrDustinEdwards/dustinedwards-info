@@ -4,44 +4,44 @@ import {
   decide,
   decideDelete,
   forceFirstPublished,
-  readState,
+  readPublishState,
   SMOKE_READ_ONLY_POLICY,
   WRITE_CAPABILITIES,
 } from "../../app/lib/editor/publish-policy.mjs";
 import { ADMIN, OPERATOR, SMOKE, eq, file, permits, refuses } from "./guards-shared.mjs";
 
 export function checkPublishPolicy() {
-  eq("readState reads an unpublished draft", readState(file({ draft: true })), {
+  eq("readPublishState reads an unpublished draft", readPublishState(file({ draft: true })), {
     draft: true,
     firstPublished: null,
   });
   eq(
-    "readState reads a previously published post",
-    readState(file({ draft: false, firstPublished: "2026-01-01" })),
+    "readPublishState reads a previously published post",
+    readPublishState(file({ draft: false, firstPublished: "2026-01-01" })),
     { draft: false, firstPublished: "2026-01-01" },
   );
   // The negative: a post withdrawn after publication is draft:true but HAS a date.
   eq(
-    "readState distinguishes a withdrawn post from a new draft",
-    readState(file({ draft: true, firstPublished: "2026-01-01" })),
+    "readPublishState distinguishes a withdrawn post from a new draft",
+    readPublishState(file({ draft: true, firstPublished: "2026-01-01" })),
     { draft: true, firstPublished: "2026-01-01" },
   );
 
   eq(
     "forceFirstPublished adds the field when absent",
-    readState(forceFirstPublished(file({ draft: false }), "2026-07-28")).firstPublished,
+    readPublishState(forceFirstPublished(file({ draft: false }), "2026-07-28")).firstPublished,
     "2026-07-28",
   );
   eq(
     "forceFirstPublished replaces a value already there",
-    readState(
+    readPublishState(
       forceFirstPublished(file({ draft: false, firstPublished: "2020-01-01" }), "2026-07-28"),
     ).firstPublished,
     "2026-07-28",
   );
   eq(
     "forceFirstPublished removes the field when told to",
-    readState(forceFirstPublished(file({ draft: true, firstPublished: "2020-01-01" }), null))
+    readPublishState(forceFirstPublished(file({ draft: true, firstPublished: "2020-01-01" }), null))
       .firstPublished,
     null,
   );
@@ -49,7 +49,7 @@ export function checkPublishPolicy() {
     const out = forceFirstPublished(file({ draft: false }), "2026-07-28");
     eq("forceFirstPublished keeps the body", out.trimEnd().endsWith("Body."), true);
     eq("forceFirstPublished keeps other keys", out.includes("slug: t"), true);
-    eq("forceFirstPublished keeps the draft flag", readState(out).draft, false);
+    eq("forceFirstPublished keeps the draft flag", readPublishState(out).draft, false);
   }
 
   refuses(
