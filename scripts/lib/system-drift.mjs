@@ -17,7 +17,7 @@ import { ts } from "@dustinedwards/devkit/node/syntax";
 const CONFIGS = {
   "dustinedwards-info": ["cloudflare.config.ts"],
   "dustinedwards-mcp": ["mcp/wrangler.jsonc.example"],
-  foxing: ["apps/web/wrangler.jsonc.example"],
+  foxing: ["apps/web/cloudflare.config.ts"],
   "foxing-mcp": ["mcp/wrangler.jsonc.example"],
   foxhound: ["cloudflare.config.ts"],
   "foxhound-mcp": ["mcp/wrangler.jsonc"],
