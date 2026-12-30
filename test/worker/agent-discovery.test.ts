@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { renderAndWrite } from "~/lib/editor/publish.server";
 import { paperMarkdownPath, paperPath } from "~/lib/publications/paths.mjs";
-import { SITE_ORIGIN } from "~/lib/seo";
+import { cacheTags, SITE_ORIGIN } from "~/lib/seo";
 import {
   loader as postLoader,
   meta as postMeta,
@@ -154,6 +154,8 @@ describe("an article: head, twin, canonical, full text", () => {
     expect(byPath.status).toBe(200);
     expect(byPath.headers.get("content-type")).toContain("text/markdown");
     expect(byPath.headers.get("link")).toBe(canonical(`/writing/${ARTICLE.slug}`));
+    // Stored at the edge, so it carries the post page's tags and a save's purge reaches it.
+    expect(byPath.headers.get("cache-tag")).toBe(cacheTags(ARTICLE.slug));
     expect(await byPath.text()).toContain(ARTICLE.term);
 
     const args = {

@@ -1,7 +1,7 @@
 import { markdownResponse as prelumMarkdownResponse } from "@drdustinedwards/site-helpers/llms";
 import { textResponse } from "@dustinedwards/site-runtime/http";
 
-import { NO_STORE_CACHE_CONTROL, SHARED_CACHE_CONTROL, SITE_ORIGIN } from "./seo";
+import { cacheTags, NO_STORE_CACHE_CONTROL, SHARED_CACHE_CONTROL, SITE_ORIGIN } from "./seo";
 
 export function linkToMarkdown(slug: string) {
   return alternateMarkdownLink(`/writing/${slug}.md`);
@@ -28,11 +28,15 @@ export function canonicalLink(path: string) {
  * `private, no-store` downgrade. Do not "optimize" it to `SHARED_CACHE_CONTROL`.
  */
 export function markdownResponse(slug: string, body: string, cacheControl: string) {
+  // Only the never-stored response is the negotiated one, so only it varies on Accept and needs no purge tag.
+  const negotiated = cacheControl === NO_STORE_CACHE_CONTROL;
   return prelumMarkdownResponse(body, {
-    // Only the never-stored response is the negotiated one, so only it varies on Accept.
-    vary: cacheControl === NO_STORE_CACHE_CONTROL,
+    vary: negotiated,
     canonical: `${SITE_ORIGIN}/writing/${slug}`,
-    headers: { "cache-control": cacheControl },
+    headers: {
+      "cache-control": cacheControl,
+      ...(negotiated ? {} : { "cache-tag": cacheTags(slug) }),
+    },
   });
 }
 
