@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "as_of": "2026-12-28",
+  "as_of": "2026-12-31",
   "systems": [
     {
       "id": "capsid",
@@ -302,6 +302,22 @@
       "kind": "site",
       "technology": "React, served by the Worker",
       "description": "The admin view, behind Cloudflare Access."
+    },
+    {
+      "id": "capsid-portal-pages",
+      "system": "capsid",
+      "name": "Portal pages Worker",
+      "kind": "worker",
+      "technology": "Cloudflare Worker",
+      "description": "Renders the Portal's pages for the MCP Worker over a service binding. It has no routes and no secrets."
+    },
+    {
+      "id": "capsid-limiter",
+      "system": "capsid",
+      "name": "Rate limiter Worker",
+      "kind": "worker",
+      "technology": "Cloudflare Worker with a Durable Object",
+      "description": "Holds the rate-limit counters the MCP Worker checks. It has no routes and no secrets."
     },
     {
       "id": "capsid-tick",
@@ -1444,8 +1460,8 @@
       "system": "capsid-backups",
       "name": "Nightly copy",
       "kind": "cron",
-      "technology": "GitHub Actions schedule",
-      "description": "At 11:23 UTC, for each site, it gets a one-hour read credential from Capsid, fetches the newest complete dump, refuses a stale or gutted one, and copies it to Amazon. A watcher reports the copies back every six hours."
+      "technology": "GitHub Actions, started by Capsid",
+      "description": "After 11:25 UTC each day, for each site, it gets a one-hour read credential from Capsid, fetches the newest complete dump, refuses a stale or gutted one, and copies it to Amazon. A watcher reports the copies back every six hours."
     },
     {
       "id": "capsid-backups-store",
@@ -1516,6 +1532,18 @@
       "from": "capsid-worker",
       "to": "capsid-portal",
       "kind": "serves"
+    },
+    {
+      "id": "capsid-worker--reads--capsid-portal-pages",
+      "from": "capsid-worker",
+      "to": "capsid-portal-pages",
+      "kind": "reads"
+    },
+    {
+      "id": "capsid-worker--writes--capsid-limiter",
+      "from": "capsid-worker",
+      "to": "capsid-limiter",
+      "kind": "writes"
     },
     {
       "id": "capsid-worker--serves--capsid-agents",
@@ -3198,12 +3226,12 @@
     {
       "id": "nightly-backup",
       "name": "The nightly backup",
-      "description": "Once a day the Worker copies the whole store to R2, keeps 14 daily, 4 weekly and 3 monthly copies, and trims old history only after a copy holds it. A watcher checks that the copy outside the account is fresh.",
+      "description": "Once a day the Worker copies the database to R2, keeps 14 daily, 4 weekly and 3 monthly copies, and trims old history only after a copy holds it. A watcher checks that the copy outside the account is fresh.",
       "steps": [
         {
           "relationship": "capsid-worker--writes--capsid-media",
           "toward": "capsid-media",
-          "text": "Dumped: at 09:00 UTC, a cron job in the Worker uses d1-dump to write every table to R2, one JSON file per table, plus the schema.",
+          "text": "Dumped: at 09:00 UTC, a cron job in the Worker uses d1-dump to write the tables to R2, one JSON file per table, plus the schema. It leaves out the migration records, push subscriptions, Grok Bot replies, and routine fires.",
           "lights": [
             "capsid-db"
           ]
@@ -3249,7 +3277,7 @@
     {
       "id": "pr-review",
       "name": "A pull request is reviewed",
-      "description": "Every pull request that changes code or configuration is read by Claude before it can merge. The verdict is a required check.",
+      "description": "A pull request that changes code or configuration is sent to Claude after its checks pass. Only a BLOCK verdict stops the merge: a review that cannot run blocks nothing.",
       "steps": [
         {
           "relationship": "capsid-github--writes--capsid-worker",
@@ -3264,7 +3292,7 @@
         {
           "relationship": "capsid-worker--writes--capsid-claude-api",
           "toward": "capsid-claude-api",
-          "text": "Reviewed: a pull request that changes only documents, tests, lockfiles or manifests, and any from Renovate, is skipped. For the rest, Claude Haiku 5.5 reads the diff for what tests miss: a misread description, a missing requirement, a weak test, a bug or a security hole."
+          "text": "Reviewed: draft, fork, and Renovate pull requests, and ones changing only documents, images, tests, or lockfiles, are skipped. For the rest, Claude Haiku 5.5 reads the diff for what tests miss: a misread description, a missed requirement, a weak test, a bug, or a security hole."
         },
         {
           "relationship": "capsid-worker--reads--capsid-claude-api",
@@ -3376,7 +3404,7 @@
     "systems": 23,
     "public": 22,
     "private": 1,
-    "containers": 149,
-    "relationships": 273
+    "containers": 151,
+    "relationships": 275
   }
 }
