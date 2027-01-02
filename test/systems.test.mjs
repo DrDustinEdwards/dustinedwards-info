@@ -224,6 +224,21 @@ await test("the daily refresh writes only a checked model that says something ne
     assert.notEqual(run.code, 0, "a part a cloudflare.config.ts declares was left out");
     assert.match(run.stderr, /core: 1 bucket in Wrangler \(core-media\), 0 in the model/);
     assert.equal(read(file, "utf8"), before, "a model missing a part was written");
+
+    // Two KV bindings with one id are one namespace; with two ids they are two.
+    const twoKv = (/** @type {string} */ second) => `export default defineConfig({
+      worker: { name: "core" },
+      env: {
+        APP_KV: bindings.kv({ id: process.env.KV_ID || ZERO }),
+        OAUTH_KV: bindings.kv({ remote: true, id: ${second} }),
+      },
+    });`;
+    cloudflareConfig = twoKv("process.env.KV_ID || ZERO");
+    run = await refresh();
+    assert.match(run.stderr, /core: 1 kv in Wrangler \(APP_KV\), 0 in the model/);
+    cloudflareConfig = twoKv("process.env.OAUTH_ID || ZERO");
+    run = await refresh();
+    assert.match(run.stderr, /core: 2 kv in Wrangler/);
   } finally {
     server.close();
   }
