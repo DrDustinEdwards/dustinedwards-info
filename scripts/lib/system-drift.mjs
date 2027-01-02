@@ -58,7 +58,14 @@ function cloudflareConfigPartsOf(text) {
   };
   named("database", "d1");
   named("bucket", "r2");
-  for (const m of text.matchAll(/\b(\w+):\s*bindings\.kv\(/g)) parts.push(["kv", m[1]]);
+  // A KV namespace is its id, not its binding: a second binding with the same id is the same namespace (foxing's
+  // APP_KV and OAUTH_KV), listed once under the first binding's name.
+  const ids = new Set();
+  for (const m of text.matchAll(/\b(\w+):\s*bindings\.kv\(\s*(?:\{\s*id:\s*([^,}]*))?/g)) {
+    const id = m[2]?.trim() || m[1];
+    if (!ids.has(id)) parts.push(["kv", m[1]]);
+    ids.add(id);
+  }
   for (const m of text.matchAll(/(?:bindings|triggers)\.queue\(\{\s*name:\s*"([^"]+)"/g))
     parts.push(["queue", m[1]]);
   if (worker && /triggers\.scheduled\(/.test(text)) parts.push(["cron", worker]);
