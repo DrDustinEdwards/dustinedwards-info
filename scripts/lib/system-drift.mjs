@@ -61,7 +61,7 @@ function cloudflareConfigPartsOf(text) {
   // A KV namespace is its id, not its binding: a second binding with the same id is the same namespace (foxing's
   // APP_KV and OAUTH_KV), listed once under the first binding's name.
   const ids = new Set();
-  for (const m of text.matchAll(/\b(\w+):\s*bindings\.kv\(\s*(?:\{\s*id:\s*([^,}]*))?/g)) {
+  for (const m of text.matchAll(/\b(\w+):\s*bindings\.kv\(\s*(?:\{[^}]*?\bid:\s*([^,}]*))?/g)) {
     const id = m[2]?.trim() || m[1];
     if (!ids.has(id)) parts.push(["kv", m[1]]);
     ids.add(id);

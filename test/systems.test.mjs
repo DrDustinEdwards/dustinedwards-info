@@ -230,7 +230,7 @@ await test("the daily refresh writes only a checked model that says something ne
       worker: { name: "core" },
       env: {
         APP_KV: bindings.kv({ id: process.env.KV_ID || ZERO }),
-        OAUTH_KV: bindings.kv({ id: ${second} }),
+        OAUTH_KV: bindings.kv({ remote: true, id: ${second} }),
       },
     });`;
     cloudflareConfig = twoKv("process.env.KV_ID || ZERO");
